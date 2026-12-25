@@ -8,6 +8,7 @@
     "dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
     "prebuild": "bun scripts/prepare.ts",
     "build": "NEXT_TELEMETRY_DISABLED=1 next build",
+    "postbuild": "bun scripts/check_client_bundle.ts",
     "start": "NEXT_TELEMETRY_DISABLED=1 next start",
     "lint": "eslint",
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit"

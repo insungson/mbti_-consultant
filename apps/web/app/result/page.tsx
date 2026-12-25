@@ -1,18 +1,10 @@
 import type { Metadata } from "next";
-import { AppHeader } from "@/components/AppHeader";
-import { ComingSoon } from "@/components/ComingSoon";
-import { TabBar } from "@/components/TabBar";
+import { ResultRedirect } from "@/components/report/ResultRedirect";
 import { flowCopy } from "@/lib/content";
 
-// 자리 표시. 리포트는 1-5에서 만든다(docs/plan/stage1_plan.md)
-export const metadata: Metadata = { title: flowCopy.nav.result };
+// 내 결과: 기기에 저장된 결과를 읽어 /result/[code] 로 보낸다. 결과가 없으면 랜딩으로 (user_flow_spec §3)
+export const metadata: Metadata = { title: flowCopy.nav.result, robots: { index: false } };
 
 export default function ResultPage() {
-  return (
-    <>
-      <AppHeader />
-      <ComingSoon title={flowCopy.nav.result} />
-      <TabBar current="result" />
-    </>
-  );
+  return <ResultRedirect />;
 }

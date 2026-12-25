@@ -1,9 +1,9 @@
 {
   "_meta": {
-    "version": "1.1.0",
+    "version": "1.2.0",
     "generatedAt": "2026-10-28",
-    "updatedAt": "2026-10-29",
-    "note": "v1.1.0: 성향 스펙트럼의 경계·동점 표시 문구와 유형 직접 선택 시 대체 카드 추가. 근거: docs/plan/user_flow_spec.md §6.3·§7.2",
+    "updatedAt": "2026-12-25",
+    "note": "v1.2.0: 섹션 칩 내비(chipNav)와 '더 알아보기'의 인지기능 소제목 추가. 근거: docs/design/design_spec.md §5.5. v1.1.0: 성향 스펙트럼의 경계·동점 표시 문구와 유형 직접 선택 시 대체 카드 추가. 근거: docs/plan/user_flow_spec.md §6.3·§7.2",
     "description": "결과 리포트 공통 메타 - 섹션 순서·화면 제목·상담 연결 CTA·성향 축 설명·궁합 라벨·고정 안내 문구. 유형별 콘텐츠는 profiles.json 에 있다.",
     "spec": "docs/plan/report_spec.md"
   },
@@ -52,8 +52,20 @@
       "cta": { "personaId": "growth", "title": "성장 습관, 다온과 하나씩 만들어 볼까요?", "starterIndex": 0 }
     },
     { "id": "finalCta", "title": "더 깊은 이야기는", "source": "finalCta", "notice": "disclaimer" },
-    { "id": "moreInfo", "title": "이 유형을 더 깊이 이해하기", "source": "profiles.introduction + profiles.cognitiveStack", "collapsed": true }
+    { "id": "moreInfo", "title": "이 유형을 더 깊이 이해하기", "source": "profiles.introduction + profiles.cognitiveStack", "collapsed": true, "subTitles": { "cognitiveStack": "인지기능 순서" } }
   ],
+  "chipNav": {
+    "rule": "스크롤하면 위에 붙는 칩. 칩을 누르면 그 묶음의 첫 섹션으로 간다. 지금 칩 = 첫 섹션이 화면 위를 지나간 마지막 묶음.",
+    "label": "리포트 섹션",
+    "chips": [
+      { "id": "me", "label": "나", "sections": ["mirror", "axes", "population", "strengths", "weaknesses"] },
+      { "id": "work", "label": "일", "sections": ["careers"] },
+      { "id": "love", "label": "사랑", "sections": ["romantic"] },
+      { "id": "compat", "label": "궁합", "sections": ["compatPreview"] },
+      { "id": "social", "label": "관계", "sections": ["socialTips", "famousPeople"] },
+      { "id": "growth", "label": "성장", "sections": ["growth", "finalCta", "moreInfo"] }
+    ]
+  },
   "ctaButtonTemplate": "{personaName}에게 물어보기",
   "finalCta": {
     "title": "더 깊은 이야기는 세 상담사와 나눠 보세요",

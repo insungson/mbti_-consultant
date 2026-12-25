@@ -12,6 +12,7 @@ import { useEffect, useId, useMemo, useReducer, useSyncExternalStore } from "rea
 import { Footer } from "@/components/Footer";
 import { ProgressBar } from "@/components/ProgressBar";
 import { characterSrc, fill, flowCopy } from "@/lib/content";
+import { resultPath, typePath } from "@/lib/resultView";
 import {
   STORAGE_KEYS,
   clearProgress,
@@ -44,7 +45,7 @@ import { TieBreakStep } from "./TieBreakStep";
 const subscribeNothing = () => () => {};
 
 /**
- * 검사 화면 전체: 문항 10쪽 → (동점이면) 추가 질문 → 결과 정리 중 → /result.
+ * 검사 화면 전체: 문항 10쪽 → (동점이면) 추가 질문 → 결과 정리 중 → 내 결과(/result/[code]).
  * 서버는 빈 틀만 그린다. 진행 기록이 기기에만 있어서, 브라우저에서 읽은 뒤에야 어느 화면인지 정해진다.
  */
 export function TestFlow({ questionsFile, scoringFile }: { questionsFile: QuestionsFile; scoringFile: ScoringFile }) {
@@ -106,9 +107,11 @@ function TestSession({ data }: { data: TestData }) {
       scoringFile,
       completedAt: new Date().toISOString(),
     });
-    saveResult(result);
+    // 저장할 수 없는 브라우저에서는 '내 결과'를 만들 수 없으므로, 같은 유형의 공개 리포트를 보여 준다
+    const destination = saveResult(result) ? resultPath(result.typeCode) : typePath(result.typeCode);
     track("test_complete", { typeCode: result.typeCode });
-    const timer = window.setTimeout(() => router.replace("/result"), flowCopy.calculating.durationMs);
+    router.prefetch(destination);
+    const timer = window.setTimeout(() => router.replace(destination), flowCopy.calculating.durationMs);
     return () => window.clearTimeout(timer);
   }, [phase, answers, tieBreaks, questionsFile, scoringFile, router]);
 

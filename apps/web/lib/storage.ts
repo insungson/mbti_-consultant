@@ -252,6 +252,11 @@ export function loadResult(): ResultRead {
   return result;
 }
 
+/** 직접 고른 유형을 결과로 저장한다. 하던 검사가 있어도 진행 기록은 그대로 둔다 */
+export function saveSelfSelected(result: AssessmentResult): boolean {
+  return write(STORAGE_KEYS.result, serializeResult(result));
+}
+
 /** 결과를 저장하고 진행 기록을 지운다 (user_flow_spec §11.1: 결과 저장 직후) */
 export function saveResult(result: AssessmentResult): boolean {
   const saved = write(STORAGE_KEYS.result, serializeResult(result));

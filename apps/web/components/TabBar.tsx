@@ -22,7 +22,8 @@ const TABS: { id: TabId; href: string }[] = [
   { id: "chat", href: "/chat" },
 ];
 
-export function TabBar({ current }: { current: TabId }) {
+/** current 가 없으면 켜진 탭 없이 그린다(공개 유형 페이지) */
+export function TabBar({ current }: { current?: TabId }) {
   return (
     <nav
       aria-label={flowCopy.nav.label}

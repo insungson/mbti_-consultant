@@ -9,6 +9,7 @@ import { FlowerCircle, SeasonBadge, TypeChip } from "@/components/Flower";
 import { ProgressBar } from "@/components/ProgressBar";
 import { fill, flowCopy, getFlower } from "@/lib/content";
 import { landingState, type LandingState } from "@/lib/landing";
+import { resultPath } from "@/lib/resultView";
 import { STORAGE_KEYS, clearProgress, markTestSession } from "@/lib/storage";
 import { useStoredRaw } from "@/lib/useStoredRaw";
 
@@ -117,7 +118,7 @@ function ResultCard({ typeCode }: { typeCode: string }) {
           <p className="type-report-section leading-[1.3]">{flower.name}</p>
         </div>
       </div>
-      <ButtonLink href="/result" size="inline">
+      <ButtonLink href={resultPath(typeCode)} size="inline">
         {flowCopy.landing.myResultButton}
       </ButtonLink>
     </Card>
