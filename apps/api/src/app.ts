@@ -1,0 +1,116 @@
+// API 서버 본체. 주소는 모두 /api/v1 아래다 (docs/plan/stage2_plan.md §3).
+// 계약(openapi.json)은 여기 등록한 경로에서 만든다.
+
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { HTTPException } from "hono/http-exception";
+import { methodNotAllowed } from "hono/method-not-allowed";
+import { ApiError, codeForStatus, errorBody } from "./errors";
+import { describeError, type LogSink } from "./log";
+import { requestId } from "./middleware/requestId";
+import { requestLog } from "./middleware/requestLog";
+import { healthRoute } from "./routes/health";
+import type { AppEnv } from "./types";
+
+export const API_BASE = "/api/v1";
+
+export interface AppDeps {
+  /** data/chatbot-prompts.json 의 _meta.version */
+  promptVersion: string;
+  log: LogSink;
+  now?: () => Date;
+}
+
+export type V1App = OpenAPIHono<AppEnv>;
+
+/** 계약에 들어가는 경로를 등록한다 */
+function registerRoutes(v1: V1App, deps: Required<AppDeps>): void {
+  v1.openapi(healthRoute, (c) =>
+    c.json(
+      { status: "ok", promptVersion: deps.promptVersion, time: deps.now().toISOString() },
+      200,
+    ),
+  );
+}
+
+/** 계약 문서(OpenAPI)를 코드에서 만든다. apps/api/openapi.json 과 같아야 한다(테스트) */
+export function buildOpenApiDocument(): Record<string, unknown> {
+  const v1 = newV1();
+  registerRoutes(v1, { promptVersion: "", log: () => {}, now: () => new Date(0) });
+  return v1.getOpenAPIDocument({
+    openapi: "3.0.3",
+    info: {
+      title: "성격 유형 상담 API",
+      version: "0.1.0",
+      description:
+        "웹과 앱이 같이 쓰는 계약. 필드는 더하기만 하고, ID 는 문자열, 시간은 ISO 8601, " +
+        "오류는 { error: { code, message } } 한 가지 모양이다.",
+    },
+    servers: [{ url: API_BASE }],
+  }) as unknown as Record<string, unknown>;
+}
+
+function newV1(): V1App {
+  return new OpenAPIHono<AppEnv>({
+    // 입력 검증 실패도 같은 오류 모양으로 돌려준다. 무엇이 틀렸는지는 본문에 적지 않는다(입력이 섞일 수 있다).
+    defaultHook: (result, c) => {
+      if (!result.success) return c.json(errorBody("invalid_request"), 400);
+    },
+  });
+}
+
+/**
+ * @param extend 테스트에서 경로를 더할 때만 쓴다(계약에는 들어가지 않는다)
+ */
+export function createApp(deps: AppDeps, extend?: (v1: V1App) => void): OpenAPIHono<AppEnv> {
+  const full: Required<AppDeps> = { now: () => new Date(), ...deps };
+  const app = new OpenAPIHono<AppEnv>();
+
+  app.use(requestId);
+  app.use(requestLog(full.log, full.now));
+  app.use(async (c, next) => {
+    await next();
+    // 답은 사람마다 · 때마다 다르다. 중간에서 저장하지 않게 한다.
+    c.header("Cache-Control", "no-store");
+    c.header("X-Content-Type-Options", "nosniff");
+  });
+  app.use(
+    methodNotAllowed({
+      app,
+      onMethodNotAllowed: (c, methods) => {
+        c.get("logFields").errorCode = "method_not_allowed";
+        return c.json(errorBody("method_not_allowed"), 405, { Allow: methods.join(", ") });
+      },
+    }),
+  );
+
+  const v1 = newV1();
+  registerRoutes(v1, full);
+  const document = buildOpenApiDocument();
+  v1.get("/openapi.json", (c) => c.json(document));
+  extend?.(v1);
+  app.route(API_BASE, v1);
+
+  app.notFound((c) => {
+    c.get("logFields").errorCode = "not_found";
+    return c.json(errorBody("not_found"), 404);
+  });
+
+  app.onError((error, c) => {
+    const fields = c.get("logFields");
+    if (error instanceof ApiError) {
+      fields.errorCode = error.code;
+      return c.json(errorBody(error.code, error.message), error.status);
+    }
+    if (error instanceof HTTPException) {
+      // Hono 가 던진 것(깨진 JSON 등). 설명에는 입력이 섞일 수 있어 정해 둔 문장으로 바꾼다.
+      const code = codeForStatus(error.status);
+      fields.errorCode = code;
+      return c.json(errorBody(code), error.status);
+    }
+    fields.errorCode = "internal";
+    Object.assign(fields, describeError(error));
+    return c.json(errorBody("internal"), 500);
+  });
+
+  return app;
+}

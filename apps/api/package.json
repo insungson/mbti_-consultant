@@ -1,0 +1,23 @@
+{
+  "name": "@repo/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "상담 API 서버 (Hono · bun). 계약은 openapi.json 이다 (docs/plan/architecture.md §6.2)",
+  "scripts": {
+    "dev": "bun --watch src/server.ts",
+    "start": "bun src/server.ts",
+    "openapi": "bun scripts/generate_openapi.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "1.7.0",
+    "@repo/core": "workspace:*",
+    "hono": "5.0.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "typescript": "^5"
+  }
+}

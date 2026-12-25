@@ -3,6 +3,7 @@
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildMessages, getStarterQuestions } from "./buildPrompt";
 import { chatWithFailover } from "./providerChain";
 import { buildCrisisFallback, detectCrisis } from "./safety";
@@ -14,8 +15,12 @@ import type {
   TypeProfile,
 } from "./types";
 
-/** data 디렉터리 경로. 앱 루트 기준. 환경에 따라 override 가능. */
-const DATA_DIR = process.env.MBTI_DATA_DIR ?? join(process.cwd(), "data");
+/**
+ * data 디렉터리 경로. 저장소 루트의 data/ 를 이 파일 위치에서 찾는다
+ * (어느 폴더에서 실행하든 같다). 환경변수로 바꿀 수 있다.
+ */
+const DATA_DIR =
+  process.env.MBTI_DATA_DIR ?? fileURLToPath(new URL("../../../../data", import.meta.url));
 
 async function loadJson<T>(file: string): Promise<T> {
   const raw = await readFile(join(DATA_DIR, file), "utf-8");
@@ -131,6 +136,13 @@ export async function getAdvice(input: GetAdviceInput): Promise<ChatResult> {
     }
     throw e;
   }
+}
+
+/** 지금 쓰는 상담 프롬프트 버전 (chatbot-prompts.json _meta.version) */
+export async function getPromptVersion(): Promise<string> {
+  const version = (await getPrompts())._meta.version;
+  if (typeof version !== "string") throw new Error("chatbot-prompts.json 에 _meta.version 이 없습니다");
+  return version;
 }
 
 /** 페르소나 진입 시 보여줄 추천 질문 목록 */
