@@ -50,8 +50,12 @@ export default function Styleguide() {
             {flowCopy.landing.knowTypeButton}
           </ButtonLink>
           <div className="flex gap-2">
-            <Button variant="secondary">{flowCopy.test.prevButton}</Button>
-            <Button disabled>{flowCopy.test.nextButton}</Button>
+            <Button variant="tint" size="inline" className="flex-none basis-[96px]">
+              {flowCopy.test.prevButton}
+            </Button>
+            <Button size="inline" className="flex-1" disabled>
+              {flowCopy.test.nextButton}
+            </Button>
           </div>
           <ButtonLink href="/" variant="soft" className="self-start">
             {flowCopy.landing.myResultButton}

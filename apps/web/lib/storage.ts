@@ -159,10 +159,20 @@ function store(): Storage | null {
   }
 }
 
+// 같은 탭 안에서 저장소가 바뀐 것을 알리는 이벤트. 다른 탭의 변경은 브라우저의 storage 이벤트로 온다.
+const CHANGE_EVENT = "ptype:storage";
+
+function notify(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
 function write(key: string, value: string): boolean {
   try {
-    store()?.setItem(key, value);
-    return store() !== null;
+    const target = store();
+    if (!target) return false;
+    target.setItem(key, value);
+    notify();
+    return true;
   } catch {
     return false; // 저장 공간 부족 등
   }
@@ -171,6 +181,7 @@ function write(key: string, value: string): boolean {
 function remove(key: string): void {
   try {
     store()?.removeItem(key);
+    notify();
   } catch {
     // 지울 수 없으면 그대로 둔다
   }
@@ -182,6 +193,21 @@ function read(key: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** 저장된 값을 해석하지 않고 그대로 읽는다. 지우지 않는다(랜딩처럼 보기만 하는 화면용) */
+export function readRaw(key: (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]): string | null {
+  return read(key);
+}
+
+/** 저장소가 바뀔 때마다 불린다(이 탭 · 다른 탭). 돌려준 함수로 해제한다 */
+export function subscribeStorage(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(CHANGE_EVENT, onChange);
+  };
 }
 
 /** 진행 기록을 읽는다. 쓸 수 없는 기록(outdated · invalid)은 이때 지운다 */

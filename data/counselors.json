@@ -1,0 +1,14 @@
+{
+  "_meta": {
+    "version": "1.0.0",
+    "generatedAt": "2026-12-25",
+    "description": "화면에 보이는 상담사 이름 · 라벨 · 캐릭터. 웹은 상담 프롬프트 파일(chatbot-prompts.json)을 읽지 않으므로 화면용으로 따로 둔다.",
+    "source": "이름 · 라벨의 원본은 data/chatbot-prompts.json 의 personas[*].personaName · label 이다. 그쪽을 고치면 여기도 같이 고친다(apps/web/test/content.test.ts 가 둘이 같은지 확인한다). 캐릭터는 docs/design/design_spec.md §2."
+  },
+  "order": ["career", "relationship", "growth"],
+  "counselors": {
+    "career": { "name": "지온", "label": "커리어 멘토", "character": "jion" },
+    "relationship": { "name": "하랑", "label": "관계 상담사", "character": "harang" },
+    "growth": { "name": "다온", "label": "자기계발 코치", "character": "daon" }
+  }
+}

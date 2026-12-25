@@ -11,11 +11,11 @@ const DESIGN = join(WEB, "..", "..", "docs", "design");
 const tokens = JSON.parse(readFileSync(join(DESIGN, "tokens.json"), "utf-8")) as DesignTokens;
 writeFileSync(join(WEB, "app", "tokens.css"), renderTokensCss(tokens));
 
-for (const dir of ["flowers", "characters"]) {
+for (const dir of ["flowers", "characters", "scenes"]) {
   const target = join(WEB, "public", dir);
   rmSync(target, { recursive: true, force: true });
   mkdirSync(target, { recursive: true });
   cpSync(join(DESIGN, "assets", dir), target, { recursive: true, filter: (src) => !src.endsWith(".DS_Store") });
 }
 
-console.log(`[prepare] tokens v${tokens._meta.version} → app/tokens.css · SVG → public/flowers, public/characters`);
+console.log(`[prepare] tokens v${tokens._meta.version} → app/tokens.css · SVG → public/flowers, public/characters, public/scenes`);

@@ -1,5 +1,6 @@
 // 화면에 쓰는 콘텐츠 원본(data/*.json)을 읽는 한 곳. 화면 코드에는 문구를 직접 쓰지 않는다.
 // 상담 프롬프트(data/chatbot-prompts.json)는 여기서 읽지 않는다 — 서버에만 둔다(docs/plan/architecture.md §3 원칙 3).
+import counselorsJson from "@data/counselors.json";
 import flowCopyJson from "@data/flow-copy.json";
 import flowersJson from "@data/flowers.json";
 import reportSectionsJson from "@data/report-sections.json";
@@ -49,6 +50,26 @@ export type CharacterId = "um" | "jion" | "harang" | "daon";
 export function characterSrc(id: CharacterId): string {
   return `/characters/${id}.svg`;
 }
+
+/** 장면 그림 경로 (docs/design/assets/scenes → public/scenes) */
+export function sceneSrc(name: "garden"): string {
+  return `/scenes/${name}.svg`;
+}
+
+export type PersonaId = "career" | "relationship" | "growth";
+
+export interface Counselor {
+  id: PersonaId;
+  name: string;
+  label: string;
+  character: CharacterId;
+}
+
+/** 상담사 셋(화면 표시용, 보여 주는 순서대로). 원본과 맞는지는 테스트가 확인한다: data/counselors.json */
+export const COUNSELORS: Counselor[] = (counselorsJson.order as PersonaId[]).map((id) => ({
+  id,
+  ...(counselorsJson.counselors[id] as Omit<Counselor, "id">),
+}));
 
 /** "{answered}문항까지" 같은 자리 표시를 채운다. 값이 없는 자리는 그대로 둔다 */
 export function fill(template: string, values: Record<string, string | number>): string {
