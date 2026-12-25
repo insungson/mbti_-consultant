@@ -8,6 +8,7 @@ import { ApiError, codeForStatus, errorBody } from "./errors";
 import { describeError, type LogSink } from "./log";
 import { requestId } from "./middleware/requestId";
 import { requestLog } from "./middleware/requestLog";
+import { registerChat, type AdviceService } from "./routes/chat";
 import { healthRoute } from "./routes/health";
 import type { AppEnv } from "./types";
 
@@ -16,6 +17,8 @@ export const API_BASE = "/api/v1";
 export interface AppDeps {
   /** data/chatbot-prompts.json 의 _meta.version */
   promptVersion: string;
+  /** 프롬프트 조립 · 제공자 호출 (@repo/core/chatbot) */
+  advice: AdviceService;
   log: LogSink;
   now?: () => Date;
 }
@@ -30,12 +33,20 @@ function registerRoutes(v1: V1App, deps: Required<AppDeps>): void {
       200,
     ),
   );
+  registerChat(v1, deps.advice);
 }
 
 /** 계약 문서(OpenAPI)를 코드에서 만든다. apps/api/openapi.json 과 같아야 한다(테스트) */
 export function buildOpenApiDocument(): Record<string, unknown> {
   const v1 = newV1();
-  registerRoutes(v1, { promptVersion: "", log: () => {}, now: () => new Date(0) });
+  // 문서를 만들 때는 경로만 등록하고 부르지 않는다
+  const unused: AdviceService = {
+    prepare: () => Promise.reject(new Error("계약 문서용")),
+    stream: () => {
+      throw new Error("계약 문서용");
+    },
+  };
+  registerRoutes(v1, { promptVersion: "", advice: unused, log: () => {}, now: () => new Date(0) });
   return v1.getOpenAPIDocument({
     openapi: "3.0.3",
     info: {
@@ -99,7 +110,7 @@ export function createApp(deps: AppDeps, extend?: (v1: V1App) => void): OpenAPIH
     const fields = c.get("logFields");
     if (error instanceof ApiError) {
       fields.errorCode = error.code;
-      return c.json(errorBody(error.code, error.message), error.status);
+      return c.json(errorBody(error.code, error.message, error.extra), error.status);
     }
     if (error instanceof HTTPException) {
       // Hono 가 던진 것(깨진 JSON 등). 설명에는 입력이 섞일 수 있어 정해 둔 문장으로 바꾼다.

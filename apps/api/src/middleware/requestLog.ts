@@ -11,19 +11,31 @@ export function requestLog(sink: LogSink, now: () => Date): MiddlewareHandler<Ap
   return async (c, next) => {
     const started = performance.now();
     c.set("logFields", {});
-    await next();
 
-    const matched = routePath(c, -1);
-    sink(
-      formatRequestLog({
-        ...c.get("logFields"),
-        time: now().toISOString(),
-        requestId: c.get("requestId"),
-        method: c.req.method,
-        route: matched.includes("*") ? "(unmatched)" : matched,
-        status: c.res.status,
-        durationMs: Math.round(performance.now() - started),
-      }),
-    );
+    let held = false;
+    let written = false;
+    const write = () => {
+      if (written) return;
+      written = true;
+      const matched = routePath(c, -1);
+      sink(
+        formatRequestLog({
+          ...c.get("logFields"),
+          time: now().toISOString(),
+          requestId: c.get("requestId"),
+          method: c.req.method,
+          route: matched.includes("*") ? "(unmatched)" : matched,
+          status: c.res.status,
+          durationMs: Math.round(performance.now() - started),
+        }),
+      );
+    };
+    c.set("holdLog", () => {
+      held = true;
+      return write;
+    });
+
+    await next();
+    if (!held) write();
   };
 }

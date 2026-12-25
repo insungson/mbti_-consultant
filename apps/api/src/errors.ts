@@ -9,6 +9,8 @@ export const ERRORS = {
   invalid_request: { status: 400, message: "요청 형식이 올바르지 않습니다." },
   not_found: { status: 404, message: "없는 주소입니다." },
   method_not_allowed: { status: 405, message: "이 주소에서 쓸 수 없는 메서드입니다." },
+  message_too_long: { status: 400, message: "메시지가 너무 깁니다." },
+  provider_unavailable: { status: 503, message: "지금 상담 모델에 연결하지 못했습니다." },
   internal: { status: 500, message: "서버에서 처리하지 못했습니다." },
 } as const satisfies Record<string, { status: ContentfulStatusCode; message: string }>;
 
@@ -27,11 +29,17 @@ export const ErrorSchema = z
         example: ERRORS.invalid_request.message,
         description: "개발자가 읽는 설명. 화면에 그대로 보이지 않는다",
       }),
+      max: z
+        .number()
+        .int()
+        .optional()
+        .openapi({ example: 500, description: "message_too_long 일 때: 보낼 수 있는 최대 글자 수" }),
     }),
   })
   .openapi("Error");
 
 export type ErrorBody = z.infer<typeof ErrorSchema>;
+export type ErrorExtra = { max?: number };
 
 /** 정해진 코드로 끝내는 오류. 그 밖의 예외는 모두 internal 이 된다 */
 export class ApiError extends Error {
@@ -40,6 +48,8 @@ export class ApiError extends Error {
   constructor(
     readonly code: ErrorCode,
     message: string = ERRORS[code].message,
+    /** 코드에 딸린 값 (message_too_long 의 max) */
+    readonly extra: ErrorExtra = {},
   ) {
     super(message);
     this.name = "ApiError";
@@ -47,8 +57,12 @@ export class ApiError extends Error {
   }
 }
 
-export function errorBody(code: ErrorCode, message: string = ERRORS[code].message): ErrorBody {
-  return { error: { code, message } };
+export function errorBody(
+  code: ErrorCode,
+  message: string = ERRORS[code].message,
+  extra: ErrorExtra = {},
+): ErrorBody {
+  return { error: { code, message, ...extra } };
 }
 
 /** HTTP 상태만 아는 오류(Hono 가 던지는 것)를 코드로 옮긴다 */

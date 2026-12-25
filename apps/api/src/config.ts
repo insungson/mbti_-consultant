@@ -5,11 +5,6 @@ export interface Config {
   port: number;
 }
 
-/**
- * 시작할 때 있어야 하는 환경변수.
- * 값은 여기서 읽지 않는다. 제공자 호출부(@repo/core/chatbot)가 이름으로 읽는다.
- */
-export const REQUIRED_ENV = ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"] as const;
 
 export const DEFAULT_HOST = "127.0.0.1";
 export const DEFAULT_PORT = 8787;
@@ -21,10 +16,14 @@ export class ConfigError extends Error {
   }
 }
 
-export function loadConfig(env: Record<string, string | undefined>): Config {
+/**
+ * @param required 시작할 때 있어야 하는 환경변수 이름. 제공자 설정(data/ai-providers.json)에서 나온다.
+ *   값은 여기서 읽지 않는다. 제공자 호출부(@repo/core/chatbot)가 이름으로 읽는다.
+ */
+export function loadConfig(env: Record<string, string | undefined>, required: readonly string[]): Config {
   const problems: string[] = [];
 
-  for (const name of REQUIRED_ENV) {
+  for (const name of required) {
     if (!env[name]?.trim()) problems.push(`${name}: 환경변수가 없습니다`);
   }
 

@@ -119,10 +119,16 @@ export interface ProviderConfig {
   priority: number;
   enabled: boolean;
   model: string;
+  /** OpenAI 호환 주소. {환경변수_이름} 은 그 환경변수 값으로 바꾼다 (예: 계정 id) */
   baseURL: string;
   apiKeyEnv: string;
   format: "openai-compatible";
   extraHeaders?: Record<string, string>;
+  /**
+   * 요청 본문에 더할 값 (예: Gemma 4 의 생각 끄기 chat_template_kwargs.enable_thinking=false).
+   * 평가 연결 명령의 --extra 와 같은 자리다. 평가 때와 같은 값을 둔다
+   */
+  extraBody?: Record<string, unknown>;
 }
 
 /** data/ai-providers.json 전체 */
@@ -133,7 +139,15 @@ export interface ProvidersFile {
     path: string;
     temperature: number;
     maxTokens: number;
+    /** 한 번에 받는 호출(getAdvice)의 제한 시간 */
     timeoutMs: number;
+    /** 스트리밍 호출(streamAdvice)의 제한 시간. 없으면 둘 다 timeoutMs */
+    stream?: {
+      /** 첫 글자가 오기까지 */
+      firstTokenTimeoutMs: number;
+      /** 답변 전체 */
+      totalTimeoutMs: number;
+    };
   };
   failoverOn: {
     statusCodes: number[];
@@ -141,6 +155,60 @@ export interface ProvidersFile {
   };
   providers: ProviderConfig[];
 }
+
+/** 제공자가 알려 준 토큰 수 */
+export interface TokenUsage {
+  inputTokens?: number;
+  outputTokens?: number;
+}
+
+/**
+ * 제공자 한 곳을 시도한 기록. 설명 문장은 두지 않는다
+ * (제공자의 오류 본문이 섞일 수 있어 로그에 남기지 않기 위해서다).
+ */
+export interface ProviderAttempt {
+  providerId: string;
+  /** skipped: 키 · 주소 설정 없음 / http: 오류 상태 / timeout / network / empty: 빈 답변 / stream: 받다가 끊김 */
+  failure?: "skipped" | "http" | "timeout" | "network" | "empty" | "stream";
+  /** failure 가 http 일 때의 상태 코드 */
+  status?: number;
+}
+
+/** 위기 감지 결과 */
+export interface SafetyResult {
+  crisis: boolean;
+  /** 감지된 키워드. 서버 안에서만 쓰고 응답 · 로그에 싣지 않는다 */
+  matched: string[];
+  /** crisis=true일 때만 채워진다 */
+  resources: CrisisResource[];
+}
+
+/** 스트리밍 상담의 한 조각 (streamAdvice) */
+export type AdviceEvent =
+  | { type: "delta"; text: string }
+  | {
+      type: "done";
+      /** 고정 안내로 답했으면 "fallback" */
+      providerId: string;
+      model: string;
+      /** stop: 다 말함 / length: 최대 길이에서 잘림 */
+      finishReason: string;
+      usage?: TokenUsage;
+      /** 고정 안내로 답했을 때: 실패한 제공자 기록 */
+      attempts?: ProviderAttempt[];
+      safety: SafetyResult;
+      promptVersion: string;
+    }
+  | {
+      type: "error";
+      /** provider_unavailable: 제공자가 답하지 못함 / aborted: 받는 쪽이 끊음 */
+      reason: "provider_unavailable" | "aborted";
+      /** 글자가 하나라도 나간 뒤에 끊겼는지 */
+      started: boolean;
+      attempts: ProviderAttempt[];
+      safety: SafetyResult;
+      promptVersion: string;
+    };
 
 /** 폴백 호출 결과 */
 export interface ChatResult {
@@ -153,11 +221,5 @@ export interface ChatResult {
   /** 답변을 만든 프롬프트 버전 (chatbot-prompts.json _meta.version). 평가 결과·운영 신호를 버전별로 묶는 데 쓴다 */
   promptVersion?: string;
   /** 코드 레벨 위기 감지 결과. UI는 crisis=true면 모델 응답과 별개로 고정 위기 안내를 띄운다 */
-  safety?: {
-    crisis: boolean;
-    /** 감지된 키워드 */
-    matched: string[];
-    /** crisis=true일 때만 채워진다 */
-    resources: CrisisResource[];
-  };
+  safety?: SafetyResult;
 }

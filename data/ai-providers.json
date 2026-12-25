@@ -1,73 +1,60 @@
 {
   "_meta": {
-    "version": "1.0.0",
-    "generatedAt": "2026-06-05",
-    "description": "무료 AI 모델 폴백 체인 설정. 무료 토큰/쿼터 소진(429·quota) 또는 일시적 오류 시 priority 순서대로 다음 제공자로 자동 전환한다. 모든 제공자는 OpenAI 호환 /chat/completions 엔드포인트를 사용하므로 단일 클라이언트로 처리한다.",
-    "note": "apiKeyEnv에 명시된 환경변수에 각 제공자의 무료 API 키를 넣어야 한다. 키가 없는 제공자는 자동으로 건너뛴다(skip)."
+    "version": "2.0.0",
+    "updatedAt": "2026-12-26",
+    "description": "상담에 쓰는 AI 제공자 설정. 실제 사용자 상담은 입력을 학습에 쓰지 않는다고 보장하고 상담 평가를 통과한 제공자로만 한다(docs/plan/architecture.md §3 원칙 5). 지금은 Cloudflare Workers AI 하나이고 폴백은 없다.",
+    "note": "제공자를 더하려면 먼저 상담 평가(evals/chatbot)를 통과해야 한다. request.temperature · request.maxTokens 는 평가 연결 명령(scripts/eval_bridge_openai.py)이 같이 읽는 값이라 바꾸면 평가 조건이 달라진다. 키와 계정 id 는 환경변수로만 둔다.",
+    "changes": "2.0.0 (2026-12-26): 옛 무료 폴백 체인(Gemini Flash · Groq · Cerebras · OpenRouter)을 지우고 Cloudflare Workers AI 하나로 바꿈. 생각 끄기(extraBody) · 스트리밍 제한 시간 추가."
   },
   "strategy": "failover",
   "request": {
     "path": "/chat/completions",
     "temperature": 0.7,
     "maxTokens": 1024,
-    "timeoutMs": 30000
+    "timeoutMs": 30000,
+    "stream": {
+      "firstTokenTimeoutMs": 15000,
+      "totalTimeoutMs": 60000
+    }
   },
   "failoverOn": {
-    "statusCodes": [402, 408, 409, 425, 429, 500, 502, 503, 504],
-    "errorKeywords": ["quota", "rate limit", "rate_limit", "insufficient", "overloaded", "capacity", "exhausted"]
+    "statusCodes": [
+      402,
+      408,
+      409,
+      425,
+      429,
+      500,
+      502,
+      503,
+      504
+    ],
+    "errorKeywords": [
+      "quota",
+      "rate limit",
+      "rate_limit",
+      "insufficient",
+      "overloaded",
+      "capacity",
+      "exhausted"
+    ]
   },
   "providers": [
     {
-      "id": "gemini",
-      "label": "Google Gemini Flash",
+      "id": "cloudflare",
+      "label": "Cloudflare Workers AI (Gemma 4 26B, 생각 끔)",
       "priority": 1,
       "enabled": true,
-      "model": "gemini-2.0-flash",
-      "baseURL": "https://generativelanguage.googleapis.com/v1beta/openai",
-      "apiKeyEnv": "GEMINI_API_KEY",
+      "model": "@cf/google/gemma-4-26b-a4b-it",
+      "baseURL": "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1",
+      "apiKeyEnv": "CLOUDFLARE_API_TOKEN",
       "format": "openai-compatible",
-      "freeTier": "약 1,500 요청/일, 한국어 품질 우수 → 1순위",
-      "signupURL": "https://aistudio.google.com/apikey"
-    },
-    {
-      "id": "groq",
-      "label": "Groq (Llama 3.3 70B)",
-      "priority": 2,
-      "enabled": true,
-      "model": "llama-3.3-70b-versatile",
-      "baseURL": "https://api.groq.com/openai/v1",
-      "apiKeyEnv": "GROQ_API_KEY",
-      "format": "openai-compatible",
-      "freeTier": "약 1,000 요청/일, 초고속 추론",
-      "signupURL": "https://console.groq.com/keys"
-    },
-    {
-      "id": "cerebras",
-      "label": "Cerebras (Llama 3.3 70B)",
-      "priority": 3,
-      "enabled": true,
-      "model": "llama-3.3-70b",
-      "baseURL": "https://api.cerebras.ai/v1",
-      "apiKeyEnv": "CEREBRAS_API_KEY",
-      "format": "openai-compatible",
-      "freeTier": "약 1M 토큰/일, 최고 처리량",
-      "signupURL": "https://cloud.cerebras.ai"
-    },
-    {
-      "id": "openrouter",
-      "label": "OpenRouter (무료 모델)",
-      "priority": 4,
-      "enabled": true,
-      "model": "meta-llama/llama-3.3-70b-instruct:free",
-      "baseURL": "https://openrouter.ai/api/v1",
-      "apiKeyEnv": "OPENROUTER_API_KEY",
-      "format": "openai-compatible",
-      "freeTier": "무료 모델 다수 집계(:free 슬러그), 일일 한도 있음",
-      "signupURL": "https://openrouter.ai/keys",
-      "extraHeaders": {
-        "HTTP-Referer": "PERSONALITY_APP_URL",
-        "X-Title": "성격 유형 검사 챗봇"
-      }
+      "extraBody": {
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "evaluatedBy": "evals/chatbot/results/2026-11-25_v2.7.0_cf-gemma4-26b-nothink.json"
     }
   ]
 }

@@ -24,7 +24,7 @@ describe("계약 문서", () => {
   test("주소의 앞부분은 /api/v1 이고 테스트용 경로는 계약에 없다", () => {
     const doc = buildOpenApiDocument() as { servers: { url: string }[]; paths: Record<string, unknown> };
     expect(doc.servers).toEqual([{ url: API_BASE }]);
-    expect(Object.keys(doc.paths)).toEqual(["/health"]);
+    expect(Object.keys(doc.paths)).toEqual(["/health", "/chat"]);
   });
 
   test("계약에 적힌 GET 경로는 모두 적힌 상태 · 형식으로 답한다", async () => {

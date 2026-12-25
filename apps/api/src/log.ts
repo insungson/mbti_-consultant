@@ -16,6 +16,12 @@ export interface LogFields {
   promptVersion?: string;
   inputTokens?: number;
   outputTokens?: number;
+  /** stop: 다 말함 / length: 최대 길이에서 잘림 */
+  finishReason?: string;
+  /** 제공자 호출이 어떻게 실패했는지 (timeout · http · network · empty · stream · skipped · aborted) */
+  providerFailure?: string;
+  /** 제공자가 준 HTTP 상태 (providerFailure 가 http 일 때) */
+  providerStatus?: number;
 }
 
 export interface RequestLog extends LogFields {
@@ -39,8 +45,10 @@ const TEXT_KEYS = [
   "personaId",
   "providerId",
   "promptVersion",
+  "finishReason",
+  "providerFailure",
 ] as const;
-const NUMBER_KEYS = ["status", "durationMs", "inputTokens", "outputTokens"] as const;
+const NUMBER_KEYS = ["status", "durationMs", "inputTokens", "outputTokens", "providerStatus"] as const;
 
 /** 식별자 · 경로 모양 · 시각에 쓰이는 글자만. 문장(공백 · 한글)은 통과하지 못한다 */
 const SAFE_TEXT = /^[A-Za-z0-9_.:@/*{}()-]{1,80}$/;

@@ -7,6 +7,7 @@
   "exports": {
     "./assessment": "./src/assessment/index.ts",
     "./chatbot": "./src/chatbot/index.ts",
-    "./chatbot/safety": "./src/chatbot/safety.ts"
+    "./chatbot/safety": "./src/chatbot/safety.ts",
+    "./sse": "./src/sse.ts"
   }
 }

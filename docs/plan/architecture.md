@@ -21,7 +21,7 @@
 | # | 단계 | 상태 |
 |---|---|---|
 | 1 | 모노레포 뼈대 + 웹 검사·리포트 (API 없이 동작. 화면은 Claude 데스크탑에서 함께 조정, `user_flow_spec.md` §14) | **확정** · 계획서 `stage1_plan.md` · 1-1 ~ 1-6 구현 완료, 사용자 검토 대기(2026-12-25) |
-| 2 | API 서버(Hono) + 상담 연결 | **확정** · 계획서 `stage2_plan.md` · 2-1(API 뼈대 + 계약) 구현 완료, 사용자 검토 대기(2026-12-26) |
+| 2 | API 서버(Hono) + 상담 연결 | **확정** · 계획서 `stage2_plan.md` · 2-1(API 뼈대 + 계약) · 2-2(상담 호출 스트리밍) 구현 완료, 사용자 검토 대기(2026-12-26) |
 | 3 | 맥미니 서버 구성(도메인 · Tunnel) + 출시 준비 | **확정** |
 | 4 | 앱 (KMP Android · iOS) | 1~3단계가 끝난 뒤 계획 |
 | 5 | 커뮤니티 | 1~3단계가 끝난 뒤 계획 |
@@ -62,7 +62,7 @@
 4. **상담 내용은 서버에 저장하지 않는다.** 서버 로그에도 메시지 본문을 남기지 않는다(`user_flow_spec.md` §10.6 · §11 유지).
 5. **실제 사용자 상담은 Cloudflare Workers AI로만 한다.** Workers AI는 입력을 학습에 쓰거나 저장하지 않는다.
    - Google AI Studio는 평가 전용이다(`prompt_tuning_workflow.md` §0).
-   - `data/ai-providers.json`의 옛 폴백 체인(Gemini Flash · Groq · Cerebras · OpenRouter)은 이 원칙에 맞지 않는다. 2단계에서 다시 정한다.
+   - `data/ai-providers.json`은 2026-12-26 v2.0.0에서 Cloudflare Workers AI 하나로 바꿨다(옛 폴백 체인 Gemini Flash · Groq · Cerebras · OpenRouter 삭제, `stage2_plan.md` P1).
    - 폴백 후보는 입력을 학습에 쓰지 않는다고 보장하는 곳만 둔다. 중국 회사의 모델과 그 모델을 바탕으로 만든 모델은 뺀다(`local_llm_eval_plan.md` §0).
 
 ## 4. 저장소 구조 (모노레포, bun workspaces)
@@ -95,7 +95,7 @@ data/ evals/ scripts/ docs/   지금 위치 그대로
 - 위기 메시지는 모든 제공자가 실패해도 고정 안내가 나온다(`getAdvice()` 기존 동작 유지).
 - 평가 스크립트가 `packages/core`의 같은 코드를 쓰는지 확인한다.
 - Tunnel을 거친 스트리밍(SSE)이 버퍼링 없이 오는지 확인한다.
-- 대화 이력 길이(메시지 12개)를 실제 토큰으로 다시 정한다(`user_flow_spec.md` §15).
+- 대화 이력 길이(메시지 12개)를 실제 토큰으로 다시 정한다(`user_flow_spec.md` §15). → 2026-12-26 12개로 확정(`stage2_plan.md` §0.4)
 
 **3단계 (맥미니 서버 + 출시 준비)**
 - 재부팅 · 정전 뒤 자동 복구

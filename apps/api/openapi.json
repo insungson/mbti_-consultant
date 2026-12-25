@@ -12,6 +12,156 @@
   ],
   "components": {
     "schemas": {
+      "ChatDeltaEvent": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "답변 글자 조각. 온 순서대로 이어 붙인다"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ChatDoneEvent": {
+        "type": "object",
+        "properties": {
+          "safety": {
+            "$ref": "#/components/schemas/ChatSafety"
+          },
+          "promptVersion": {
+            "type": "string",
+            "example": "2.7.0"
+          },
+          "providerId": {
+            "type": "string",
+            "example": "cloudflare",
+            "description": "고정 안내로 답했으면 fallback"
+          },
+          "finishReason": {
+            "type": "string",
+            "example": "stop",
+            "description": "stop: 다 말함 / length: 최대 길이에서 잘림"
+          }
+        },
+        "required": [
+          "safety",
+          "promptVersion",
+          "providerId",
+          "finishReason"
+        ]
+      },
+      "ChatSafety": {
+        "type": "object",
+        "properties": {
+          "crisis": {
+            "type": "boolean",
+            "description": "참이면 답변과 상관없이 위기 안내 카드를 띄운다"
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrisisResource"
+            },
+            "description": "위기가 아니면 빈 배열"
+          }
+        },
+        "required": [
+          "crisis",
+          "resources"
+        ]
+      },
+      "CrisisResource": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "자살예방상담전화"
+          },
+          "contact": {
+            "type": "string",
+            "example": "109"
+          },
+          "use": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "tel",
+                  "description": "tel 또는 sms"
+                },
+                "value": {
+                  "type": "string",
+                  "example": "109"
+                },
+                "label": {
+                  "type": "string",
+                  "example": "전화"
+                }
+              },
+              "required": [
+                "type",
+                "value",
+                "label"
+              ]
+            },
+            "description": "바로 연결할 링크 (tel: / sms:)"
+          }
+        },
+        "required": [
+          "name",
+          "contact",
+          "use"
+        ]
+      },
+      "ChatErrorEvent": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "invalid_request",
+                "description": "오류 종류. 값은 늘어날 수 있으므로 모르는 값은 internal 처럼 다룬다. 지금 쓰는 값: invalid_request, not_found, method_not_allowed, message_too_long, provider_unavailable, internal"
+              },
+              "message": {
+                "type": "string",
+                "example": "요청 형식이 올바르지 않습니다.",
+                "description": "개발자가 읽는 설명. 화면에 그대로 보이지 않는다"
+              },
+              "max": {
+                "type": "integer",
+                "example": 500,
+                "description": "message_too_long 일 때: 보낼 수 있는 최대 글자 수"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          },
+          "safety": {
+            "$ref": "#/components/schemas/ChatSafety"
+          }
+        },
+        "required": [
+          "error",
+          "safety"
+        ]
+      },
       "Health": {
         "type": "object",
         "properties": {
@@ -47,12 +197,17 @@
               "code": {
                 "type": "string",
                 "example": "invalid_request",
-                "description": "오류 종류. 값은 늘어날 수 있으므로 모르는 값은 internal 처럼 다룬다. 지금 쓰는 값: invalid_request, not_found, method_not_allowed, internal"
+                "description": "오류 종류. 값은 늘어날 수 있으므로 모르는 값은 internal 처럼 다룬다. 지금 쓰는 값: invalid_request, not_found, method_not_allowed, message_too_long, provider_unavailable, internal"
               },
               "message": {
                 "type": "string",
                 "example": "요청 형식이 올바르지 않습니다.",
                 "description": "개발자가 읽는 설명. 화면에 그대로 보이지 않는다"
+              },
+              "max": {
+                "type": "integer",
+                "example": 500,
+                "description": "message_too_long 일 때: 보낼 수 있는 최대 글자 수"
               }
             },
             "required": [
@@ -63,6 +218,73 @@
         },
         "required": [
           "error"
+        ]
+      },
+      "ChatRequest": {
+        "type": "object",
+        "properties": {
+          "personaId": {
+            "type": "string",
+            "enum": [
+              "career",
+              "relationship",
+              "growth"
+            ],
+            "description": "상담사. career 지온 · relationship 하랑 · growth 다온"
+          },
+          "typeCode": {
+            "type": "string",
+            "pattern": "^[EI][SN][TF][JP]$",
+            "example": "INFP",
+            "description": "16가지 유형 코드"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000,
+            "example": "친구랑 다퉜는데 먼저 연락하기가 어려워요.",
+            "description": "이번 메시지. 500자를 넘으면 message_too_long (글자 수는 UTF-16 단위)"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatHistoryItem"
+            },
+            "maxItems": 200,
+            "description": "이전 대화. 사용자 → 상담사 순서의 짝으로, 오래된 것부터 보낸다(끝난 답변만). 서버는 최근 12개만 쓴다"
+          },
+          "partnerTypeCode": {
+            "type": "string",
+            "pattern": "^[EI][SN][TF][JP]$",
+            "example": "ENFJ",
+            "description": "상대 유형. personaId 가 relationship 일 때만 보낸다"
+          }
+        },
+        "required": [
+          "personaId",
+          "typeCode",
+          "message"
+        ]
+      },
+      "ChatHistoryItem": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "role",
+          "content"
         ]
       }
     },
@@ -90,6 +312,83 @@
           },
           "500": {
             "description": "서버 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat": {
+      "post": {
+        "operationId": "postChat",
+        "summary": "상담 답변을 스트리밍으로 받는다",
+        "description": "응답은 SSE(text/event-stream)다. 이벤트는 세 가지다.\n- `delta` (ChatDeltaEvent): 글자 조각. 여러 번 온다\n- `done` (ChatDoneEvent): 정상으로 끝남. 한 번\n- `error` (ChatErrorEvent): 받다가 끊김. 받은 글자는 버리고 다시 보내게 한다. 위기였다면 safety 가 같이 온다\n\n`done` 이나 `error` 없이 연결이 닫히면 끊긴 것으로 본다. 스트림을 열기 전의 오류(입력 · 제공자 연결 실패)는 JSON 오류로 온다. 위기 메시지는 제공자가 실패해도 고정 안내가 답으로 온다(providerId fallback).",
+        "tags": [
+          "chat"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "3f2b8c1e-9d4a-4b7c-8e21-0a1b2c3d4e5f",
+              "description": "기기마다 한 번 만든 익명 UUID"
+            },
+            "required": true,
+            "description": "기기마다 한 번 만든 익명 UUID",
+            "name": "x-device-id",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SSE 스트림 (delta … → done 또는 error)",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "example": "event: delta\ndata: {\"text\":\"안녕하세요\"}\n\n"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "입력이 틀림 (invalid_request · message_too_long)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "서버 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "제공자에 연결하지 못함 (provider_unavailable). 다시 보내면 된다",
             "content": {
               "application/json": {
                 "schema": {

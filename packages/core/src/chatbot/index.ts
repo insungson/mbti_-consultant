@@ -5,13 +5,21 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildMessages, getStarterQuestions } from "./buildPrompt";
-import { chatWithFailover } from "./providerChain";
+import {
+  ProviderError,
+  chatWithFailover,
+  requiredEnvNames,
+  streamWithFailover,
+  type StreamOptions,
+} from "./providerChain";
 import { buildCrisisFallback, detectCrisis } from "./safety";
 import type {
+  AdviceEvent,
   ChatMessage,
   ChatResult,
   ChatbotPrompts,
   ProvidersFile,
+  SafetyResult,
   TypeProfile,
 } from "./types";
 
@@ -65,25 +73,39 @@ export interface GetAdviceInput {
   partnerTypeCode?: string;
 }
 
+/** 입력이 틀렸다(없는 상담사 · 유형). 제공자를 부르기 전에 난다 */
+export class AdviceInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AdviceInputError";
+  }
+}
+
+/** 제공자에게 보낼 준비가 끝난 상담 요청 */
+export interface PreparedAdvice {
+  personaId: string;
+  /** [system, ...history, user] */
+  messages: ChatMessage[];
+  safety: SafetyResult;
+  promptVersion: string;
+  /** 위기 감지 + 모든 제공자 실패 때 내보낼 고정 문구. 위기가 아니면 없다 */
+  crisisFallback?: string;
+}
+
 /**
- * 메인 진입점: 유형 프로필을 컨텍스트로 주입해 페르소나 챗봇 답변을 생성한다.
- * 무료 모델 폴백 체인을 통해 호출한다.
- * 위기 키워드가 감지되면 result.safety 로 알리고, 모든 제공자가 실패해도 고정 안내 문구를 반환한다.
+ * 프롬프트를 조립하고 위기 키워드를 검사한다. 제공자는 부르지 않는다.
+ * getAdvice()(한 번에 받기)와 streamAdvice()(스트리밍)가 같이 쓴다. 평가 스크립트도 같은 buildMessages() 를 쓴다.
  */
-export async function getAdvice(input: GetAdviceInput): Promise<ChatResult> {
+export async function prepareAdvice(input: GetAdviceInput): Promise<PreparedAdvice> {
   const { personaId, typeCode, userMessage, history = [], partnerTypeCode } = input;
 
-  const [prompts, providers, profiles] = await Promise.all([
-    getPrompts(),
-    getProviders(),
-    getProfiles(),
-  ]);
+  const [prompts, profiles] = await Promise.all([getPrompts(), getProfiles()]);
 
   const profile = profiles[typeCode];
-  if (!profile) throw new Error(`알 수 없는 유형 코드: ${typeCode}`);
+  if (!profile) throw new AdviceInputError(`알 수 없는 유형 코드: ${typeCode}`);
 
   const persona = prompts.personas[personaId];
-  if (!persona) throw new Error(`알 수 없는 페르소나 id: ${personaId}`);
+  if (!persona) throw new AdviceInputError(`알 수 없는 페르소나 id: ${personaId}`);
 
   // 관계 페르소나 + 상대 유형 지정 시 궁합 데이터를 추가 컨텍스트로.
   let extraContext: string | undefined;
@@ -103,9 +125,7 @@ export async function getAdvice(input: GetAdviceInput): Promise<ChatResult> {
   const protocol = prompts.shared.crisisProtocol;
   const matched = protocol ? detectCrisis(userMessage, protocol.keywords) : [];
   const crisis = matched.length > 0;
-  const safety: ChatResult["safety"] = protocol
-    ? { crisis, matched, resources: crisis ? protocol.resources : [] }
-    : undefined;
+  const safety: SafetyResult = { crisis, matched, resources: crisis && protocol ? protocol.resources : [] };
 
   const messages = buildMessages({
     prompts,
@@ -117,16 +137,31 @@ export async function getAdvice(input: GetAdviceInput): Promise<ChatResult> {
     crisisDetected: crisis,
   });
 
-  const promptVersion = typeof prompts._meta.version === "string" ? prompts._meta.version : undefined;
+  return {
+    personaId,
+    messages,
+    safety,
+    promptVersion: typeof prompts._meta.version === "string" ? prompts._meta.version : "",
+    crisisFallback: crisis && protocol ? buildCrisisFallback(protocol) : undefined,
+  };
+}
+
+/**
+ * 메인 진입점: 유형 프로필을 컨텍스트로 주입해 페르소나 챗봇 답변을 생성한다(한 번에 받기).
+ * 위기 키워드가 감지되면 result.safety 로 알리고, 모든 제공자가 실패해도 고정 안내 문구를 반환한다.
+ */
+export async function getAdvice(input: GetAdviceInput): Promise<ChatResult> {
+  const [prepared, providers] = await Promise.all([prepareAdvice(input), getProviders()]);
+  const { safety, promptVersion } = prepared;
 
   try {
-    const result = await chatWithFailover(messages, providers);
+    const result = await chatWithFailover(prepared.messages, providers);
     return { ...result, safety, promptVersion };
   } catch (e) {
     // 위기 상황에서는 오류로 끝내지 않고 고정 안내 문구와 상담 자원을 반드시 돌려준다.
-    if (crisis && protocol) {
+    if (prepared.crisisFallback) {
       return {
-        content: buildCrisisFallback(protocol),
+        content: prepared.crisisFallback,
         providerId: "fallback",
         model: "none",
         attempts: [],
@@ -136,6 +171,74 @@ export async function getAdvice(input: GetAdviceInput): Promise<ChatResult> {
     }
     throw e;
   }
+}
+
+export interface StreamAdviceOptions extends StreamOptions {
+  /** 테스트에서 제공자 설정을 바꿔 끼운다. 기본은 data/ai-providers.json */
+  providers?: ProvidersFile;
+}
+
+/**
+ * 스트리밍 상담. delta 가 이어지다 done 또는 error 하나로 끝난다. 예외를 던지지 않는다.
+ * 위기 메시지인데 글자가 나가기 전에 모든 제공자가 실패하면 고정 안내 문구를 답으로 보낸다
+ * (providerId "fallback"). 글자가 나간 뒤에 끊기면 error 이고, safety 는 그대로 실려 간다.
+ */
+export async function* streamAdvice(
+  prepared: PreparedAdvice,
+  opts: StreamAdviceOptions = {}
+): AsyncGenerator<AdviceEvent> {
+  const { safety, promptVersion } = prepared;
+  const providers = opts.providers ?? (await getProviders());
+
+  try {
+    for await (const event of streamWithFailover(prepared.messages, providers, opts)) {
+      if (event.type === "delta") {
+        yield event;
+      } else {
+        yield {
+          type: "done",
+          providerId: event.providerId,
+          model: event.model,
+          finishReason: event.finishReason,
+          usage: event.usage,
+          safety,
+          promptVersion,
+        };
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof ProviderError)) throw error;
+    if (error.aborted) {
+      yield { type: "error", reason: "aborted", started: error.started, attempts: error.attempts, safety, promptVersion };
+      return;
+    }
+    if (!error.started && prepared.crisisFallback) {
+      yield { type: "delta", text: prepared.crisisFallback };
+      yield {
+        type: "done",
+        providerId: "fallback",
+        model: "none",
+        finishReason: "stop",
+        attempts: error.attempts,
+        safety,
+        promptVersion,
+      };
+      return;
+    }
+    yield {
+      type: "error",
+      reason: "provider_unavailable",
+      started: error.started,
+      attempts: error.attempts,
+      safety,
+      promptVersion,
+    };
+  }
+}
+
+/** 켜 둔 제공자를 부르는 데 필요한 환경변수 이름 (서버가 시작할 때 확인한다) */
+export async function listRequiredEnv(): Promise<string[]> {
+  return requiredEnvNames(await getProviders());
 }
 
 /** 지금 쓰는 상담 프롬프트 버전 (chatbot-prompts.json _meta.version) */
@@ -168,3 +271,4 @@ export async function listPersonas(): Promise<
 
 export { buildMessages, chatWithFailover, detectCrisis };
 export type { GetAdviceInput as _GetAdviceInput };
+export type { AdviceEvent, ChatMessage, CrisisResource, ProviderAttempt, ProvidersFile, SafetyResult } from "./types";

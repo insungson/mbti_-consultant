@@ -1,9 +1,11 @@
 // 설정: 없는 것은 이름만 말하고 멈춘다. 값은 찍지 않는다
 import { describe, expect, test } from "bun:test";
-import { ConfigError, DEFAULT_HOST, DEFAULT_PORT, REQUIRED_ENV, loadConfig } from "../src/config";
+import { ConfigError, DEFAULT_HOST, DEFAULT_PORT, loadConfig as load } from "../src/config";
 
 const SECRET = "secret-value-never-printed-91be";
+const REQUIRED_ENV = ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"];
 const full = { CLOUDFLARE_ACCOUNT_ID: SECRET, CLOUDFLARE_API_TOKEN: SECRET };
+const loadConfig = (env: Record<string, string | undefined>) => load(env, REQUIRED_ENV);
 
 function problemsOf(env: Record<string, string | undefined>): ConfigError {
   try {

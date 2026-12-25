@@ -8,5 +8,10 @@ export type AppEnv = {
     deviceId: string;
     /** 처리하는 쪽이 로그에 더할 칸 */
     logFields: LogFields;
+    /**
+     * 스트리밍 응답용: 로그를 지금 쓰지 않고 붙잡아 둔다. 돌려받은 함수를 답변이 끝났을 때 부르면 그때 한 줄을 쓴다
+     * (토큰 수 · 끝난 이유가 그때 정해진다).
+     */
+    holdLog: () => () => void;
   };
 };

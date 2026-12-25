@@ -22,7 +22,7 @@
 
 ## 🚦 현재 진행 상황
 
-> 한 줄 요약: **데이터 + 검사 채점·챗봇 로직 레이어, 유저 플로우 설계, 디자인 1차 시안, 상담 프롬프트 v2.7은 완성**, **1단계(웹 검사·리포트)는 구현을 마치고 검토를 기다리는 중**입니다. 모노레포 뼈대와 채점 테스트(1-1), 웹 뼈대와 디자인 기반(1-2), 랜딩(1-3) · 검사(1-4) · 리포트와 유형 페이지(1-5)를 만들고 마무리 점검(1-6)까지 끝냈습니다. 3라운드 시안과 새 문구는 검토 대기이고, 2단계(상담 API · 화면)는 계획서를 쓰고 API 뼈대(2-1)까지 만들었습니다 (2026-12-26).
+> 한 줄 요약: **데이터 + 검사 채점·챗봇 로직 레이어, 유저 플로우 설계, 디자인 1차 시안, 상담 프롬프트 v2.7은 완성**, **1단계(웹 검사·리포트)는 구현을 마치고 검토를 기다리는 중**입니다. 모노레포 뼈대와 채점 테스트(1-1), 웹 뼈대와 디자인 기반(1-2), 랜딩(1-3) · 검사(1-4) · 리포트와 유형 페이지(1-5)를 만들고 마무리 점검(1-6)까지 끝냈습니다. 3라운드 시안과 새 문구는 검토 대기이고, 2단계(상담 API · 화면)는 API 뼈대(2-1)와 상담 호출 스트리밍(2-2)까지 만들었습니다 (2026-12-26).
 
 ### ✅ 완료 — 데이터 레이어 (`data/`)
 | 파일 | 상태 | 내용 |
@@ -43,7 +43,7 @@
 |------|------|
 | `docs/plan/architecture.md` | 시스템 아키텍처 — 웹(Next.js)·API 서버(Hono)를 맥미니 홈서버 + Cloudflare Tunnel로 운영, 원칙·저장소 구조·단계별 완료 기준·앱 대비 규칙 (1~3단계 확정) |
 | `docs/plan/stage1_plan.md` | 1단계 계획서 — 모노레포 뼈대 · `packages/core` · 채점 테스트 · 웹 뼈대 · 랜딩 · 검사 · 리포트 항목과 완료 기준 (2026-12-25, 1-1 ~ 1-6 구현 완료 · 검토 대기) |
-| `docs/plan/stage2_plan.md` | 2단계 계획서 — API 서버(Hono) · 상담 스트리밍 · 사용 한도 · 봇 차단 · 상담 화면 항목(2-0 ~ 2-7), API 계약 초안, 완료 기준 (2026-12-25 작성, **2-1 구현 완료 · 2-2부터 시작 전**) |
+| `docs/plan/stage2_plan.md` | 2단계 계획서 — API 서버(Hono) · 상담 스트리밍 · 사용 한도 · 봇 차단 · 상담 화면 항목(2-0 ~ 2-7), API 계약 초안, 완료 기준 (2026-12-25 작성, **2-1 · 2-2 구현 완료 · 2-3부터 시작 전**) |
 | `docs/plan/chatbot_spec.md` | 챗봇 설계서 — 응답 구조·캐릭터 시트·금지선·위기 대응·평가 시나리오 |
 | `docs/plan/chatbot_eval_plan.md` | 상담 품질 평가·개선 계획 — 평가 단계(L0~L4), 버전 올리는 기준(안전 관문), 아키텍처 결정 뒤 정할 것 |
 | `evals/chatbot/` | 상담 평가 세트 원본 — 시나리오 44개(`scenarios.json`), 채점표(`rubric.json`), 돌리는 법·결과 형식(`README.md`) |
@@ -56,7 +56,8 @@
 | `packages/core/src/assessment/*.ts` | 검사 순수 모듈(브라우저·서버 공용) — 문항 페이지 나누기, 축 합계·동점 확인·유형 판정, 스펙트럼 표시 비율 |
 | `scripts/check_report_copy.py` | 리포트 카피 검사(톤 금지 패턴·스키마·길이·유형 간 반복). 카피를 고친 뒤 `python3 scripts/check_report_copy.py data/profiles.json` |
 | `data/chatbot-prompts.json` | **v2.7.0** (2026-11-25 채택, v2.5~v2.7 변경은 `docs/plan/chatbot_spec.md` §0) — 페르소나 3종(지온/하랑/다온) + 인정→탐색→격려→안전 응답 구조 + 대화 이어 가기 규칙(사용자가 요청한 대화 방식 우선) + 캐릭터별 듣는 방식·말투·금지선·예시 대화(세 번 주고받기, 거절·정정·의심 장면 포함) + 공통 가드레일 + 위기 대응 프로토콜(상담 자원 전화·문자 연결 정보 포함) + 추천 질문 + 대화 첫 인사말 |
-| `data/ai-providers.json` | 무료 AI 모델 폴백 체인 설정 (토큰 소진 시 자동 전환). **초기 설정이며 2단계에서 다시 정한다** — 실제 상담은 Cloudflare Workers AI만 쓴다 |
+| `data/ai-providers.json` | 상담에 쓰는 AI 제공자 설정 v2.0.0 — Cloudflare Workers AI(Gemma 4 26B, 생각 끔) 하나, 폴백 없음. temperature · 최대 길이는 평가 연결 명령이 같이 읽는다 |
+| `data/chat-limits.json` | 상담 메시지 길이(500자) · 이력(12개) 제한. API와 웹이 같이 읽는다 (사용 한도는 2-3에서 더한다) |
 | `packages/core/src/chatbot/*.ts` | 프레임워크 무관 순수 TS 모듈 (프롬프트 조립 + 폴백 호출 + 위기 감지 안전망) |
 | `packages/core/test/` | 채점 골든 케이스(`golden/assessment-cases.json`, 앱 단계에서도 같은 파일로 대조) · 문항 순서 · 데이터 무결성 · 위기 키워드 테스트. `bun test` |
 
@@ -81,7 +82,8 @@
 
 ### 🔧 진행 중 — 2단계 (`docs/plan/stage2_plan.md`)
 - ✅ 2-1 API 뼈대(`apps/api`, Hono 5 · bun) · 계약 문서 `apps/api/openapi.json` · 오류 한 가지 모양 · 본문 없는 로그 · `GET /api/v1/health` (2026-12-26, 검토 대기)
-- ⬜ 2-2 상담 호출(스트리밍) · 2-3 사용 한도 · 봇 차단 · 2-4 웹의 상담 기반 · 2-5 상담 진입 화면 · 2-6 대화 화면 · 2-7 마무리 점검
+- ✅ 2-2 상담 호출 `POST /api/v1/chat`(SSE 스트리밍) · 제공자 설정 v2(Cloudflare Workers AI 하나) · 위기 메시지는 제공자가 실패해도 고정 안내 · 실제 호출 확인 · 이력 12개 확정 (2026-12-26, 검토 대기)
+- ⬜ 2-3 사용 한도 · 봇 차단 · 2-4 웹의 상담 기반 · 2-5 상담 진입 화면 · 2-6 대화 화면 · 2-7 마무리 점검
 
 ### ⬜ 미착수 — 3단계
 - 맥미니 서버 구성(도메인 · Cloudflare Tunnel) · 출시 준비 (3단계)
@@ -105,7 +107,8 @@ mbti_nextjs/
 │   ├── flowers.json           # 16유형 → 꽃 이름·계절 (초안, 화면 표시 전용)
 │   ├── counselors.json        # 상담사 이름·라벨·캐릭터 (화면 표시 전용)
 │   ├── chatbot-prompts.json   # 챗봇 페르소나·프롬프트
-│   ├── ai-providers.json      # 무료 AI 모델 폴백 체인 설정
+│   ├── ai-providers.json      # 상담 AI 제공자 설정 (Cloudflare Workers AI 하나)
+│   ├── chat-limits.json       # 상담 메시지 길이 · 이력 제한
 │   └── *-cultural.json        # 문화권 확장 데이터
 ├── package.json               # bun workspaces (apps/*, packages/*) · bun run check
 ├── tsconfig.base.json         # 공통 TypeScript 설정
@@ -116,9 +119,10 @@ mbti_nextjs/
 │   ├── scripts/               # tokens.json → CSS, 디자인 SVG → public 복사 (dev · build 전에 자동), 빌드 뒤 브라우저 묶음 점검
 │   └── test/                  # bun test — 토큰 · 색 대비 · 꽃 파일 · 기기 저장 · 랜딩 상태 · 상담사 파일 · 검사 흐름 · 리포트 · 주소 문지기
 ├── apps/api/                  # @repo/api — Hono 5 · bun. 주소는 /api/v1 아래 (2단계)
-│   ├── src/                   # app(경로 · 오류 처리 · 계약 문서) · server(실행) · config(환경변수) · errors · log(본문 없는 로그) · middleware/ · routes/
+│   ├── src/                   # app(경로 · 오류 처리 · 계약 문서) · server(실행) · config(환경변수) · errors · log(본문 없는 로그) · limits · middleware/ · routes/(health · chat)
+│   ├── scripts/               # 계약 문서 만들기, 실제 모델 호출 확인(check_live_chat.ts)
 │   ├── openapi.json           # API 계약 (코드에서 만든다: bun run openapi. 앱은 이 파일로 모델을 만든다)
-│   └── test/                  # bun test — 계약 = 코드 · 오류 모양 · 로그에 내용 없음 · 기기 id · 설정
+│   └── test/                  # bun test — 계약 = 코드 · 오류 모양 · 로그에 내용 없음 · 기기 id · 설정 · 상담 경로(가짜 제공자)
 ├── packages/core/             # @repo/core — 웹·API·평가 스크립트가 함께 쓰는 순수 모듈
 │   ├── src/assessment/        # 검사 순수 모듈 (브라우저·서버 공용) → @repo/core/assessment
 │   │   ├── types.ts           # 응답·축 결과·검사 결과 타입
@@ -129,9 +133,10 @@ mbti_nextjs/
 │   │   ├── types.ts           # 공통 타입
 │   │   ├── buildPrompt.ts     # 페르소나+프로필+이력 → OpenAI 메시지 조립 (순수 함수)
 │   │   ├── safety.ts          # 위기 키워드 감지·상담 자원 안내 (순수 함수) → @repo/core/chatbot/safety
-│   │   ├── providerChain.ts   # 무료 모델 폴백 호출 클라이언트
-│   │   └── index.ts           # getAdvice() 진입점 + 데이터 로딩
-│   └── test/                  # bun test — 채점 골든 케이스(golden/), 문항 순서, 데이터 무결성, 위기 키워드
+│   │   ├── providerChain.ts   # 제공자 호출 (한 번에 받기 · 스트리밍, 폴백 체인)
+│   │   └── index.ts           # getAdvice() · prepareAdvice() · streamAdvice() + 데이터 로딩
+│   ├── src/sse.ts             # SSE 읽기 (서버 · 브라우저 공용) → @repo/core/sse
+│   └── test/                  # bun test — 채점 골든 케이스(golden/), 문항 순서, 데이터 무결성, 위기 키워드, SSE 읽기, 스트리밍(가짜 제공자)
 ├── deploy/                    # (예정) 맥미니 실행 설정(3단계)
 ├── scripts/
 │   ├── check_report_copy.py   # 리포트 카피 검사 (python3, 의존성 없음)
@@ -173,18 +178,12 @@ mbti_nextjs/
 - **위기 대응**: 일반/주의/위기 3단계, 상담 자원(109, 1577-0199, 1388, 1366, 112/119) 안내
 - **코드 안전망**: 사용자 메시지에서 자해·자살 직접 표현을 감지하면 프롬프트에 주의 지시를 덧붙이고 `result.safety`로 알립니다. 모든 AI 제공자가 실패해도 고정 안내 문구를 반환합니다.
 
-### 무료 모델 폴백 체인
-무료 토큰/쿼터 소진(429·quota) 또는 일시적 오류 시 **우선순위 순서대로 다음 무료 모델로 자동 전환**합니다. 모든 제공자가 OpenAI 호환 엔드포인트라 단일 클라이언트로 처리합니다.
+### AI 제공자
+실제 사용자 상담은 입력을 학습에 쓰지 않는 **Cloudflare Workers AI(Gemma 4 26B, 생각 끔)** 하나로만 합니다(`data/ai-providers.json` v2.0.0, `docs/plan/architecture.md` §3 원칙 5). 폴백은 없고, 제공자를 더하려면 먼저 상담 평가를 통과해야 합니다. 제공자가 답하지 못해도 위기 메시지에는 고정 안내가 나갑니다.
 
-```
-Gemini Flash  →  Groq (Llama 3.3 70B)  →  Cerebras  →  OpenRouter(무료 모델)
-  1순위              2순위                   3순위         4순위
-```
-키가 설정되지 않은 제공자는 자동으로 건너뜁니다.
+웹과 앱은 API 서버의 `POST /api/v1/chat`(SSE 스트리밍, 계약은 `apps/api/openapi.json`)으로 상담합니다. 실제 모델 호출 확인은 `bun apps/api/scripts/check_live_chat.ts`.
 
-> ⚠️ 위 체인은 초기 설정입니다. 실제 사용자 상담은 입력을 학습에 쓰지 않는 **Cloudflare Workers AI(Gemma 4 26B)**로만 하기로 했고, 폴백 체인은 2단계(API 서버)에서 다시 정합니다 (`docs/plan/architecture.md` §3 원칙 5).
-
-### 사용 예시 (앱 구축 후)
+### 사용 예시 (서버 안에서 한 번에 받기)
 ```ts
 import { getAdvice, listStarterQuestions } from "@repo/core/chatbot"; // 서버에서만
 
@@ -213,7 +212,7 @@ const starters = await listStarterQuestions("career");
 | 단계 | 내용 | 상태 |
 |------|------|------|
 | **1단계 · 웹 검사·리포트** | 모노레포 뼈대(`apps/web`, `packages/core`) + Next.js(TypeScript/Tailwind), 디자인 토큰·글꼴·공통 부품, 랜딩, 60문항 검사, 결과 리포트·공유. API 없이 동작 | 구현 완료 · 검토 대기 (1-1 ~ 1-6, `docs/plan/stage1_plan.md`) |
-| **2단계 · API 서버 + 상담** | `apps/api`(Hono · bun, `/v1` + OpenAPI), `/v1/chat` 스트리밍, 사용 한도, 봇 차단(Turnstile), 채팅 UI | 진행 중 · 2-1 구현 완료 (`docs/plan/stage2_plan.md`) |
+| **2단계 · API 서버 + 상담** | `apps/api`(Hono · bun, `/v1` + OpenAPI), `/v1/chat` 스트리밍, 사용 한도, 봇 차단(Turnstile), 채팅 UI | 진행 중 · 2-1 · 2-2 구현 완료 (`docs/plan/stage2_plan.md`) |
 | **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 확정 |
 | **4~6단계 · 앱(KMP) · 커뮤니티 · 유료** | 1~3단계가 모두 끝난 뒤 계획. 그 전까지는 넘어가기 쉽게 만드는 규칙만 지킨다(architecture.md §6) | 1~3단계 뒤 |
 
@@ -228,6 +227,7 @@ const starters = await listStarterQuestions("career");
   bun run dev          # 웹 개발 서버 (http://localhost:3000)
   bun run dev:api      # API 개발 서버 (http://127.0.0.1:8787/api/v1/health). 웹 개발 서버가 /api/* 를 여기로 넘긴다
   bun run openapi      # API 계약 문서(apps/api/openapi.json)를 코드에서 다시 만든다
+  bun apps/api/scripts/check_live_chat.ts   # 실제 모델을 네 번 불러 확인 (Cloudflare 사용량이 든다)
   bun run build        # 웹 빌드 (모든 경로가 정적으로 나와야 한다)
   bun test             # 채점 골든 케이스 · 문항 순서 · 데이터 무결성 · 토큰 · 꽃 파일 · 기기 저장
   bun run check        # 타입 검사 + 린트 + 테스트 + 리포트 카피 점검 + 상담 예시 점검
