@@ -38,7 +38,8 @@ function Label({ children, hint }: Pick<CommonProps, "children" | "hint">) {
   return (
     <>
       <span>{children}</span>
-      {hint ? <span className="text-small opacity-90">{hint}</span> : null}
+      {/* 흐리게 하지 않는다: 잎색 위 흰 글자는 5:1 이고, 90%로 낮추면 4.5:1 에 못 미친다 */}
+      {hint ? <span className="text-small">{hint}</span> : null}
     </>
   );
 }

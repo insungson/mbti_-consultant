@@ -91,9 +91,10 @@ function SubTitle({ children }: { children: ReactNode }) {
   return <h3 className="pt-1 text-chat text-text-sub">{children}</h3>;
 }
 
-/** 흰 카드 안의 작은 제목(고운바탕 16) */
-function ItemTitle({ children }: { children: ReactNode }) {
-  return <h4 className="font-display text-[16px] leading-[1.45] font-bold">{children}</h4>;
+/** 흰 카드 안의 작은 제목(고운바탕 16). 섹션 제목(h2) 바로 아래면 h3, 소제목(h3) 아래면 nested 로 h4 */
+function ItemTitle({ children, nested = false }: { children: ReactNode; nested?: boolean }) {
+  const Heading = nested ? "h4" : "h3";
+  return <Heading className="font-display text-[16px] leading-[1.45] font-bold">{children}</Heading>;
 }
 
 /** 한 걸음 권하는 말(회복 실마리 · 연애 조언): 새순 바탕 */
@@ -218,7 +219,7 @@ function Careers({ data }: { data: ReportData }) {
         {recommended.map(({ field, roles, reason }) => (
           <li key={field}>
             <Card radius="small" className="flex flex-col gap-1 p-4">
-              <ItemTitle>{field}</ItemTitle>
+              <ItemTitle nested>{field}</ItemTitle>
               <p className="text-small text-text-sub">{roles.join(" · ")}</p>
               <p className="text-chat">{reason}</p>
             </Card>
@@ -229,7 +230,7 @@ function Careers({ data }: { data: ReportData }) {
       <ul className="flex flex-col gap-3">
         {lessIdeal.map(({ environment, reason }) => (
           <li key={environment} className="flex flex-col gap-0.5 border-l-2 border-line pl-3">
-            <ItemTitle>{environment}</ItemTitle>
+            <ItemTitle nested>{environment}</ItemTitle>
             <p className="text-chat">{reason}</p>
           </li>
         ))}
@@ -259,10 +260,10 @@ function CompatPreview({ data }: { data: ReportData }) {
               <div className="flex items-center gap-3">
                 <FlowerCircle typeCode={typeCode} size={48} decorative />
                 <div className="flex min-w-0 flex-col gap-1">
-                  <h4 className="flex items-center gap-1.5">
+                  <h3 className="flex items-center gap-1.5">
                     <span className="font-display text-[16px] font-bold">{flower.name}</span>
                     <TypeChip typeCode={typeCode} />
-                  </h4>
+                  </h3>
                   {/* 라벨은 모두 같은 모습이다. 궁합에 좋고 나쁨의 색을 두지 않는다 */}
                   <p className="text-small text-primary-hover">{levelLabel}</p>
                 </div>
@@ -285,7 +286,7 @@ function SocialTips({ data }: { data: ReportData }) {
         {data.socialTips.map(({ scene, tip }) => (
           <li key={scene}>
             <Card radius="small" className="flex flex-col items-start gap-1.5 p-4">
-              <h4 className="rounded-pill bg-primary-tint px-2.5 py-0.5 text-small text-primary-hover">{scene}</h4>
+              <h3 className="rounded-pill bg-primary-tint px-2.5 py-0.5 text-small text-primary-hover">{scene}</h3>
               <p className="text-chat">{tip}</p>
             </Card>
           </li>
@@ -325,7 +326,7 @@ function Growth({ data }: { data: ReportData }) {
         {data.growthAdvice.map(({ area, tip }) => (
           <li key={area}>
             <Card radius="small" className="flex flex-col gap-1 p-4">
-              <ItemTitle>{area}</ItemTitle>
+              <ItemTitle nested>{area}</ItemTitle>
               <p className="text-chat">{tip}</p>
             </Card>
           </li>

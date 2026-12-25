@@ -47,8 +47,9 @@ export function QuestionCard({
       <p id={textId} className={`leading-[1.55] ${answered ? "text-text-sub" : ""}`}>
         {question.text_ko}
       </p>
+      {/* 좁은 화면(375 미만)에서는 줄을 카드 안쪽 여백까지 넓혀 한 칸이 44px 아래로 내려가지 않게 한다(360 폭에서 45px) */}
       <div
-        className={`flex items-center justify-between transition-opacity ${
+        className={`flex items-center justify-between transition-opacity max-[374px]:-mx-2.5 ${
           answered ? "opacity-60 group-focus-within:opacity-100 group-hover:opacity-100" : ""
         }`}
       >

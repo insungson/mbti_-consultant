@@ -1,9 +1,9 @@
 {
   "_meta": {
-    "version": "1.4.0",
+    "version": "1.5.0",
     "generatedAt": "2026-10-29",
     "updatedAt": "2026-12-25",
-    "note": "v1.4.0: 링크 복사 실패(share.copyFailed) · 결과를 저장할 수 없을 때(result.saveFailed) 안내 추가. v1.3.0: 검사 헤더의 나가기 버튼 이름(test.exitLabel) 추가. v1.2.0: 아직 없는 화면의 자리 표시 문구(placeholder) 추가. v1.1.0: 디자인 시안에서 새로 쓴 문구 추가(brand · nav · landing.mascotLine · landing.typesCard · landing.counselorsTitle · test.pageTitle · calculating.mascotLine). 근거: docs/design/design_spec.md §6. brand.name 은 가칭이다(상표 검색 뒤 확정).",
+    "note": "v1.5.0: 없는 주소(notFound) · 화면을 불러오지 못했을 때(errorScreen) 안내 추가. v1.4.0: 링크 복사 실패(share.copyFailed) · 결과를 저장할 수 없을 때(result.saveFailed) 안내 추가. v1.3.0: 검사 헤더의 나가기 버튼 이름(test.exitLabel) 추가. v1.2.0: 아직 없는 화면의 자리 표시 문구(placeholder) 추가. v1.1.0: 디자인 시안에서 새로 쓴 문구 추가(brand · nav · landing.mascotLine · landing.typesCard · landing.counselorsTitle · test.pageTitle · calculating.mascotLine). 근거: docs/design/design_spec.md §6. brand.name 은 가칭이다(상표 검색 뒤 확정).",
     "description": "리포트 밖 화면(랜딩·검사·동점 질문·결과 진입·공유·유형 선택·상담 게이트·상담 안내·대화·오류)의 고정 문구. 리포트 섹션 문구는 report-sections.json, 상담사 인사말과 상담 자원은 chatbot-prompts.json 에 있다.",
     "spec": "docs/plan/user_flow_spec.md, docs/plan/copy_tone_guide.md",
     "placeholders": "{answered} 답한 문항 수, {page}/{totalPages} 페이지, {count}/{current} 동점 질문 수, {nickname}/{typeCode} 유형, {max} 최대 글자 수"
@@ -15,6 +15,17 @@
   "placeholder": {
     "title": "준비 중이에요",
     "body": "이 화면은 곧 열려요. 조금만 기다려 주세요.",
+    "homeButton": "홈으로"
+  },
+  "notFound": {
+    "title": "찾는 화면이 없어요",
+    "body": "주소가 바뀌었거나 없는 화면이에요. 홈에서 다시 시작해 주세요.",
+    "homeButton": "홈으로"
+  },
+  "errorScreen": {
+    "title": "화면을 불러오지 못했어요",
+    "body": "잠시 후 다시 시도해 주세요.",
+    "retryButton": "다시 시도하기",
     "homeButton": "홈으로"
   },
   "nav": {

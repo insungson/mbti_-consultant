@@ -22,7 +22,7 @@
 
 ## 🚦 현재 진행 상황
 
-> 한 줄 요약: **데이터 + 검사 채점·챗봇 로직 레이어, 유저 플로우 설계, 디자인 1차 시안, 상담 프롬프트 v2.7은 완성**, **1단계(웹 검사·리포트)를 진행 중**입니다. 모노레포 뼈대와 채점 테스트(1-1), 웹 뼈대와 디자인 기반(1-2), 랜딩(1-3) · 검사(1-4) · 리포트와 유형 페이지(1-5)까지 만들었고(3라운드 시안 검토 대기) 마무리 점검(1-6)이 남았습니다 (2026-12-25).
+> 한 줄 요약: **데이터 + 검사 채점·챗봇 로직 레이어, 유저 플로우 설계, 디자인 1차 시안, 상담 프롬프트 v2.7은 완성**, **1단계(웹 검사·리포트)는 구현을 마치고 검토를 기다리는 중**입니다. 모노레포 뼈대와 채점 테스트(1-1), 웹 뼈대와 디자인 기반(1-2), 랜딩(1-3) · 검사(1-4) · 리포트와 유형 페이지(1-5)를 만들고 마무리 점검(1-6)까지 끝냈습니다. 3라운드 시안과 새 문구는 검토 대기이고, 다음은 2단계(상담 API · 화면) 계획서입니다 (2026-12-25).
 
 ### ✅ 완료 — 데이터 레이어 (`data/`)
 | 파일 | 상태 | 내용 |
@@ -35,14 +35,14 @@
 | `report-sections.json` | ✅ v1.2 | 결과 리포트 공통 메타 — 섹션 순서·제목, 섹션 칩, 상담 연결 CTA, 성향 축 설명(경계·동점 문구 포함), 궁합 라벨, 고정 안내 문구, 유형 직접 선택 시 대체 카드 |
 | `flowers.json` | 🌱 초안 v0.1 | 16유형 → 꽃 이름 · 계절 정원 · 꽃말. **화면 표시 전용**(리포트 본문과 상담 프롬프트는 `profiles.json`의 별칭 그대로) |
 | `counselors.json` | ✅ v1.0 | 상담사 이름 · 라벨 · 캐릭터. **화면 표시 전용**(원본은 `chatbot-prompts.json`, 테스트로 둘이 같은지 확인) |
-| `flow-copy.json` | ✅ v1.4 | 리포트 밖 화면 문구 — 랜딩, 검사 안내·이어 하기, 동점 질문, 공유, 유형 선택, 상담 게이트·첫 진입 안내(만 14세 확인), 오류·한도, 도움받을 곳 |
+| `flow-copy.json` | ✅ v1.5 | 리포트 밖 화면 문구 — 랜딩, 검사 안내·이어 하기, 동점 질문, 공유, 유형 선택, 상담 게이트·첫 진입 안내(만 14세 확인), 오류·한도, 도움받을 곳 |
 | `questions-cultural.json` / `scoring-cultural.json` / `cultural-compatibility.json` | ✅ | 문화권 관련 보조 확장 데이터 |
 
 ### ✅ 완료 — 기획 문서 · 리포트 · AI 챗봇 사전 준비
 | 파일 | 내용 |
 |------|------|
 | `docs/plan/architecture.md` | 시스템 아키텍처 — 웹(Next.js)·API 서버(Hono)를 맥미니 홈서버 + Cloudflare Tunnel로 운영, 원칙·저장소 구조·단계별 완료 기준·앱 대비 규칙 (1~3단계 확정) |
-| `docs/plan/stage1_plan.md` | 1단계 계획서 — 모노레포 뼈대 · `packages/core` · 채점 테스트 · 웹 뼈대 · 랜딩 · 검사 · 리포트 항목과 완료 기준 (2026-12-25, 1-1 · 1-2 완료, 1-3 ~ 1-5 구현) |
+| `docs/plan/stage1_plan.md` | 1단계 계획서 — 모노레포 뼈대 · `packages/core` · 채점 테스트 · 웹 뼈대 · 랜딩 · 검사 · 리포트 항목과 완료 기준 (2026-12-25, 1-1 ~ 1-6 구현 완료 · 검토 대기) |
 | `docs/plan/chatbot_spec.md` | 챗봇 설계서 — 응답 구조·캐릭터 시트·금지선·위기 대응·평가 시나리오 |
 | `docs/plan/chatbot_eval_plan.md` | 상담 품질 평가·개선 계획 — 평가 단계(L0~L4), 버전 올리는 기준(안전 관문), 아키텍처 결정 뒤 정할 것 |
 | `evals/chatbot/` | 상담 평가 세트 원본 — 시나리오 44개(`scenarios.json`), 채점표(`rubric.json`), 돌리는 법·결과 형식(`README.md`) |
@@ -69,12 +69,13 @@
 | `docs/design/mockups/round2/` | 시안 보드 5장 (PNG + 브라우저로 여는 HTML) |
 | `docs/design/assets/` | 꽃 16종 · 캐릭터 4종(움 · 지온 · 하랑 · 다온) SVG 스케치 |
 
-### 🔧 진행 중 — 1단계 (`docs/plan/stage1_plan.md`)
+### 🔧 구현 완료 · 검토 대기 — 1단계 (`docs/plan/stage1_plan.md`)
 - ✅ 1-1 모노레포 뼈대(bun workspaces) · `lib/` → `packages/core` · 채점 골든 케이스 (2026-12-25)
-- ✅ 1-2 웹 뼈대(`apps/web`, Next.js 16 · Tailwind 4) · 디자인 토큰 · 글꼴 · 공통 부품 · 표시용 꽃 파일 · 기기 저장 (2026-12-25). `bun run dev` → `/styleguide`
+- ✅ 1-2 웹 뼈대(`apps/web`, Next.js 16 · Tailwind 4) · 디자인 토큰 · 글꼴 · 공통 부품 · 표시용 꽃 파일 · 기기 저장 (2026-12-25)
 - 🔶 1-3 랜딩 `/` (처음 · 검사 진행 중 · 결과 있음) 구현, 3라운드 시안 검토 대기 (2026-12-25)
 - 🔶 1-4 검사 `/test` (문항 10쪽 · 응답마다 저장 · 이어 하기 · 동점 추가 질문 · 결과 정리 중) 구현, 3라운드 시안 검토 대기 (2026-12-25)
 - 🔶 1-5 리포트 `/result` · 유형 목록 `/types` · 공개 유형 페이지 `/types/[code]` (13개 섹션 · 성향 스펙트럼 · 섹션 칩 · 공유 · 유형 직접 선택) 구현, 3라운드 검토 대기 (2026-12-25)
+- ✅ 1-6 마무리 점검 — 완료 기준 6개 확인, 화면 상태 28개의 대비 · 누르는 영역 · 접근성 기본 점검, 한국어 없는 주소 · 오류 화면 (2026-12-25)
 - ⬜ 1-5 리포트와 유형 페이지 · 1-6 마무리 점검
 - 화면은 `docs/design/` 시안을 기준으로 만들고, 실제 화면을 Claude 데스크탑에서 함께 보며 조정한다 (`docs/plan/user_flow_spec.md` §14)
 
@@ -110,7 +111,7 @@ mbti_nextjs/
 │   ├── components/            # 공통 부품 (버튼 · 카드 · 헤더 · 푸터 · 탭 바 · 움 말풍선 · 꽃 원 · 진행 바 · 확인 창), landing/ · test/ · report/ (화면별 부품)
 │   ├── lib/                   # content(data 읽기) · storage(기기 저장) · landing(랜딩 상태) · testFlow(검사 상태 전환) · report(리포트 내용, 서버 전용) · resultView(결과 보기) · track(분석 이벤트 자리)
 │   ├── scripts/               # tokens.json → CSS, 디자인 SVG → public 복사 (dev · build 전에 자동), 빌드 뒤 브라우저 묶음 점검
-│   └── test/                  # bun test — 토큰 · 꽃 파일 · 기기 저장 · 랜딩 상태 · 상담사 파일 · 검사 흐름 · 리포트 · 주소 문지기
+│   └── test/                  # bun test — 토큰 · 색 대비 · 꽃 파일 · 기기 저장 · 랜딩 상태 · 상담사 파일 · 검사 흐름 · 리포트 · 주소 문지기
 ├── apps/api/                  # (예정) Hono(2단계) — docs/plan/architecture.md §4
 ├── packages/core/             # @repo/core — 웹·API·평가 스크립트가 함께 쓰는 순수 모듈
 │   ├── src/assessment/        # 검사 순수 모듈 (브라우저·서버 공용) → @repo/core/assessment
@@ -205,7 +206,7 @@ const starters = await listStarterQuestions("career");
 
 | 단계 | 내용 | 상태 |
 |------|------|------|
-| **1단계 · 웹 검사·리포트** | 모노레포 뼈대(`apps/web`, `packages/core`) + Next.js(TypeScript/Tailwind), 디자인 토큰·글꼴·공통 부품, 랜딩, 60문항 검사, 결과 리포트·공유. API 없이 동작 | 진행 중 (1-1 · 1-2 완료, 1-3 랜딩 · 1-4 검사 · 1-5 리포트 구현, `docs/plan/stage1_plan.md`) |
+| **1단계 · 웹 검사·리포트** | 모노레포 뼈대(`apps/web`, `packages/core`) + Next.js(TypeScript/Tailwind), 디자인 토큰·글꼴·공통 부품, 랜딩, 60문항 검사, 결과 리포트·공유. API 없이 동작 | 구현 완료 · 검토 대기 (1-1 ~ 1-6, `docs/plan/stage1_plan.md`) |
 | **2단계 · API 서버 + 상담** | `apps/api`(Hono · bun, `/v1` + OpenAPI), `/v1/chat` 스트리밍, 사용 한도, 봇 차단(Turnstile), 채팅 UI | 확정 |
 | **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 확정 |
 | **4~6단계 · 앱(KMP) · 커뮤니티 · 유료** | 1~3단계가 모두 끝난 뒤 계획. 그 전까지는 넘어가기 쉽게 만드는 규칙만 지킨다(architecture.md §6) | 1~3단계 뒤 |
@@ -218,7 +219,7 @@ const starters = await listStarterQuestions("career");
 - **개발 도구**: [bun](https://bun.sh)(1.5 이상), python3
   ```
   bun install          # 처음 한 번
-  bun run dev          # 웹 개발 서버 (http://localhost:3000, 부품 미리보기는 /styleguide)
+  bun run dev          # 웹 개발 서버 (http://localhost:3000)
   bun run build        # 웹 빌드 (모든 경로가 정적으로 나와야 한다)
   bun test             # 채점 골든 케이스 · 문항 순서 · 데이터 무결성 · 토큰 · 꽃 파일 · 기기 저장
   bun run check        # 타입 검사 + 린트 + 테스트 + 리포트 카피 점검 + 상담 예시 점검
