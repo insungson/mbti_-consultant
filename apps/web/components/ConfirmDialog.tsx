@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { Button } from "./Button";
 
 /**
@@ -31,6 +31,13 @@ export function ConfirmDialog({
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  // 화면이 가려질 때(다른 화면으로 이동) 열려 있던 창을 닫는다. 닫히면 onClose → onCancel 이 불린다.
+  // Next.js 가 지나간 화면의 상태를 보존하므로, 닫아 두지 않으면 돌아왔을 때 창이 다시 뜬다.
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => dialog?.close();
+  }, []);
 
   return (
     <dialog

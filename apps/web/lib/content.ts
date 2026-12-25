@@ -52,7 +52,7 @@ export function characterSrc(id: CharacterId): string {
 }
 
 /** 장면 그림 경로 (docs/design/assets/scenes → public/scenes) */
-export function sceneSrc(name: "garden"): string {
+export function sceneSrc(name: "garden" | "bud"): string {
   return `/scenes/${name}.svg`;
 }
 

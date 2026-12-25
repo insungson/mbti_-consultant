@@ -210,6 +210,27 @@ export function subscribeStorage(onChange: () => void): () => void {
   };
 }
 
+// ── 검사 세션 표시 (sessionStorage) ─────────────────────────────────────────
+// 이 탭에서 검사를 하고 있었는지만 적는다(값은 "1"). 새로고침하면 묻지 않고 이어 가고,
+// 탭을 닫았다가 다시 오면 [이어서 하기] [처음부터]를 묻기 위한 것이다(user_flow_spec §5.3).
+const TEST_SESSION_KEY = "ptype.testSession";
+
+export function hasTestSession(): boolean {
+  try {
+    return typeof window !== "undefined" && window.sessionStorage.getItem(TEST_SESSION_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function markTestSession(): void {
+  try {
+    if (typeof window !== "undefined") window.sessionStorage.setItem(TEST_SESSION_KEY, "1");
+  } catch {
+    // 적을 수 없으면 다음에 한 번 더 묻게 될 뿐이다
+  }
+}
+
 /** 진행 기록을 읽는다. 쓸 수 없는 기록(outdated · invalid)은 이때 지운다 */
 export function loadProgress(currentQuestionsVersion: string): ProgressRead {
   const result = readProgress(read(STORAGE_KEYS.progress), currentQuestionsVersion);

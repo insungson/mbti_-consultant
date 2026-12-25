@@ -9,7 +9,7 @@ import { FlowerCircle, SeasonBadge, TypeChip } from "@/components/Flower";
 import { ProgressBar } from "@/components/ProgressBar";
 import { fill, flowCopy, getFlower } from "@/lib/content";
 import { landingState, type LandingState } from "@/lib/landing";
-import { STORAGE_KEYS, clearProgress } from "@/lib/storage";
+import { STORAGE_KEYS, clearProgress, markTestSession } from "@/lib/storage";
 import { useStoredRaw } from "@/lib/useStoredRaw";
 
 /**
@@ -63,7 +63,10 @@ export function LandingActions({ questionsVersion, pageIds }: { questionsVersion
         message={resultCopy.retakeConfirm}
         confirmLabel={resultCopy.retakeConfirmButton}
         cancelLabel={resultCopy.cancelButton}
-        onConfirm={() => router.push("/test")}
+        onConfirm={() => {
+          setConfirmingRetake(false);
+          router.push("/test");
+        }}
         onCancel={() => setConfirmingRetake(false)}
       />
     </>
@@ -88,7 +91,8 @@ function ProgressCard({
         label={test.progressLabel}
       />
       <div className="flex gap-2">
-        <ButtonLink href="/test" size="inline" className="flex-1">
+        {/* 여기서 이미 골랐으므로 검사 화면이 다시 묻지 않게 표시해 둔다 */}
+        <ButtonLink href="/test" size="inline" className="flex-1" onClick={markTestSession}>
           {landing.resumeButton}
         </ButtonLink>
         <Button variant="tint" size="inline" className="flex-none basis-[104px]" onClick={onRestart}>

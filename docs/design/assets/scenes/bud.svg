@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><style>
+.l,.r{transform-box:view-box;animation:1.3s ease-out .1s both}
+.l{transform-origin:35px 44px;animation-name:l}
+.r{transform-origin:45px 44px;animation-name:r}
+@keyframes l{from{transform:rotate(10deg)}to{transform:rotate(-14deg)}}
+@keyframes r{from{transform:rotate(-10deg)}to{transform:rotate(14deg)}}
+@media (prefers-reduced-motion:reduce){.l,.r{animation:none}}
+</style><path d="M40 78V44" stroke="#5E8A5F" stroke-width="3" stroke-linecap="round"/><ellipse cx="30" cy="62" rx="10" ry="4" fill="#7FB07F" transform="rotate(-30 30 62)"/><ellipse cx="50" cy="58" rx="10" ry="4" fill="#7FB07F" transform="rotate(30 50 58)"/><ellipse cx="40" cy="30" rx="11" ry="16" fill="#F5B8C4"/><g class="l"><ellipse cx="33" cy="32" rx="7" ry="13" fill="#F9D3DA" transform="rotate(-20 33 40)"/></g><g class="r"><ellipse cx="47" cy="32" rx="7" ry="13" fill="#F9D3DA" transform="rotate(20 47 40)"/></g></svg>
