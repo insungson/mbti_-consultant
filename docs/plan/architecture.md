@@ -20,7 +20,7 @@
 
 | # | 단계 | 상태 |
 |---|---|---|
-| 1 | 모노레포 뼈대 + 웹 검사·리포트 (API 없이 동작. 화면은 Claude 데스크탑에서 함께 조정, `user_flow_spec.md` §14) | **확정** · 계획서 `stage1_plan.md` · 1-1 완료(2026-12-25) |
+| 1 | 모노레포 뼈대 + 웹 검사·리포트 (API 없이 동작. 화면은 Claude 데스크탑에서 함께 조정, `user_flow_spec.md` §14) | **확정** · 계획서 `stage1_plan.md` · 1-1 · 1-2 완료(2026-12-25) |
 | 2 | API 서버(Hono) + 상담 연결 | **확정** |
 | 3 | 맥미니 서버 구성(도메인 · Tunnel) + 출시 준비 | **확정** |
 | 4 | 앱 (KMP Android · iOS) | 1~3단계가 끝난 뒤 계획 |
@@ -68,7 +68,7 @@
 ## 4. 저장소 구조 (모노레포, bun workspaces)
 
 ```
-apps/web        Next.js (1단계)
+apps/web        Next.js 16 · Tailwind 4 (1단계. 2026-12-25 뼈대 · 디자인 기반)
 apps/api        Hono · Bun (2단계)
 packages/core   검사 채점 · 상담 프롬프트 조립 (웹 · API · 평가 스크립트가 함께 씀. 2026-12-25 lib/ 에서 옮김)
 deploy/         맥미니 실행 설정 (3단계)

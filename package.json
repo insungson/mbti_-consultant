@@ -2,11 +2,17 @@
   "name": "personality-type-service",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
+    "dev": "bun run --cwd apps/web dev",
+    "build": "bun run --cwd apps/web build",
     "test": "bun test",
-    "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p scripts",
-    "check": "bun run typecheck && bun test && python3 scripts/check_report_copy.py data/profiles.json && python3 scripts/check_chat_replies.py --examples"
+    "lint": "bun run --cwd apps/web lint",
+    "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p scripts && bun run --cwd apps/web typecheck",
+    "check": "bun run typecheck && bun run lint && bun test && python3 scripts/check_report_copy.py data/profiles.json && python3 scripts/check_chat_replies.py --examples"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",

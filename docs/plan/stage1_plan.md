@@ -1,6 +1,6 @@
 # 1단계 계획서 — 웹 검사 · 리포트 (stage1_plan)
 
-> 상태: **진행 중 — 1-1 완료, 다음은 1-2** · 작성일: 2026-12-25 (같은 날 사용자 검토 · 1-1 진행)
+> 상태: **진행 중 — 1-1 · 1-2 완료, 다음은 1-3 랜딩** · 작성일: 2026-12-25 (같은 날 사용자 검토 · 1-1 진행)
 > 근거 문서: `docs/plan/architecture.md`(§1 단계, §3 원칙, §4 저장소 구조, §5 완료 기준), `docs/plan/user_flow_spec.md`(§3~§7 화면 · 채점, §11 저장, §14 화면 작업 방식), `docs/design/design_spec.md`(§3~§7), `docs/plan/report_spec.md`(리포트 섹션)
 > 범위: 모노레포 뼈대부터 검사 · 리포트 화면까지. **상담 화면과 API는 2단계, 배포는 3단계다.**
 
@@ -19,6 +19,12 @@
 | 2026-12-25 | (1-1) 평가 스크립트는 `packages/core`를 **상대 경로**로 읽는다 | `bun install` 없이도, `npx tsx`로도 돌아가던 기존 동작을 유지한다 |
 | 2026-12-25 | (1-1) 골든 케이스의 기대값은 구현과 **따로 계산**해 둔다 | 구현 결과를 그대로 기준으로 삼으면 틀린 구현도 통과한다. 규칙: `packages/core/test/golden/README.md` |
 | 2026-12-25 | (1-1) 도구 버전: bun 1.5.0 · TypeScript 5.9.3(strict) | TypeScript 7이 나와 있으나, 1-2에서 Next.js가 요구하는 버전을 확인한 뒤 정한다 |
+| 2026-12-25 | (1-2) 웹 버전: **Next.js 16.5.3 · React 19.3.1 · Tailwind CSS 4.3.3**, TypeScript는 5.x 유지 | `create-next-app` 16.5.3이 만든 기본 구성 그대로(Turbopack, Cache Components, `@tailwindcss/turbopack`). 기본 구성이 TypeScript `^5`를 쓴다 |
+| 2026-12-25 | (1-2) `app/tokens.css`는 `tokens.json`에서 **만들어서 커밋**하고, 테스트로 둘이 같은지 본다 | 토큰 원본은 한 곳으로 두되, 빌드 전에 숨은 단계가 없어도 화면이 뜨게 한다 |
+| 2026-12-25 | (1-2) Tailwind 기본 색 · 글꼴을 **지우고 토큰만** 쓴다 | 토큰에 없는 색이 화면에 섞이지 않게 한다 |
+| 2026-12-25 | (1-2) 웹은 **`data/chatbot-prompts.json`을 읽지 않는다** | 상담 프롬프트는 서버에만 둔다(`architecture.md` §3 원칙 3). 랜딩의 상담사 카드에 쓸 이름 · 라벨은 1-3에서 따로 정한다(§6) |
+| 2026-12-25 | (1-2) Next.js의 익명 사용 통계 전송을 **끈다**(`NEXT_TELEMETRY_DISABLED=1`) | 프로젝트 정보를 밖으로 보내지 않는다 |
+| 2026-12-25 | (1-2) 서비스명은 `flow-copy.json`의 `brand.name` 한 곳에 둔다 | 가칭이라 바뀔 수 있다 |
 
 ---
 
@@ -106,7 +112,38 @@
 - 옮기기 전과 후의 `bun scripts/run_chat_eval.ts --dry-run` 결과(`evals/chatbot/rendered/`)가 **바이트 단위로 같다.** 평가한 프롬프트가 그대로라는 증거다
 - `python3 scripts/check_chat_replies.py --examples` 오류 0
 
-### 1-2. 웹 뼈대 + 디자인 기반
+### 1-2. 웹 뼈대 + 디자인 기반 — 완료 (2026-12-25)
+
+**결과**
+
+| 기준 | 결과 |
+|---|---|
+| 정적 생성 | `bun run build`에서 `/` · `/styleguide` 모두 정적(○ Static) |
+| 테스트 | `bun test` 72개 통과 (1-1의 53개 + 토큰 2 · 꽃 파일과 문구 7 · 기기 저장 10) |
+| 타입 검사 · 린트 | `bun run typecheck` · `bun run lint` 통과 |
+| 화면 확인 | 빌드본을 띄워 390px · 데스크톱 폭으로 캡처해 확인: 글꼴 세 가지, 토큰 색, 꽃 16종, 가운데 480px 틀, 줄바꿈 |
+| 문구 | 화면 코드에 직접 쓴 사용자용 문구 없음. 예외는 개발용 `/styleguide`의 영문 라벨뿐 |
+
+**만든 것** (`apps/web`)
+
+| 파일 | 내용 |
+|---|---|
+| `scripts/tokens.ts` · `scripts/prepare.ts` | `tokens.json` → `app/tokens.css`, `docs/design/assets` SVG → `public/`(복사본은 커밋 안 함). `dev` · `build` 전에 자동 실행 |
+| `app/layout.tsx` · `app/globals.css` | 글꼴(`next/font`로 직접 호스팅), 전역 `word-break: keep-all`, 최대 폭 480 가운데 정렬, 움직임 줄이기 대응 |
+| `lib/content.ts` | `data/*.json` 읽기, 꽃 · 계절 조회, 자리 표시 채우기(`fill`) |
+| `lib/storage.ts` | `ptype.progress` · `ptype.result` 읽기 · 쓰기. 읽기 규칙은 순수 함수 |
+| `lib/track.ts` | 분석 이벤트 12종의 빈 호출 자리 |
+| `components/` | `Button` · `ButtonLink` · `Card` · `AppHeader` · `Footer` · `TabBar` · `MascotBubble` · `FlowerCircle` · `SeasonBadge` · `TypeChip` · `ProgressBar` |
+| `app/styleguide/page.tsx` | 부품 미리보기(개발용). 1-6에서 뺀다 |
+| `app/page.tsx` | 임시 홈. 1-3에서 랜딩으로 바꾼다 |
+
+**데이터**
+- `data/flowers.json` 새 파일(초안). `type_naming.md` §2 표 · SVG 파일명 · 토큰의 계절 이름과 같은지 테스트로 확인한다
+- `data/flow-copy.json` v1.1.0: `design_spec.md` §6 문구 추가. 목록에 없던 것 세 가지도 넣었다 — `brand`(서비스명 · 한 줄 소개), `nav.label`("주요 메뉴"), `test.progressLabel`("답한 문항"). 뒤의 둘은 시안 마크업에 있던 스크린리더용 이름이다. **문구 검수 필요**
+
+- 실행: `bun run dev` → `http://localhost:3000/styleguide`
+
+아래는 계획 원문이다.
 
 **뼈대**
 - `apps/web`: Next.js(App Router) · TypeScript · Tailwind
@@ -244,5 +281,7 @@
 | 캐릭터 최종 일러스트 | 미정. 지금은 스케치 SVG를 쓴다 |
 | `/privacy` 본문 · 법률 검토 | 3단계 (`user_flow_spec.md` §15) |
 | 분석 도구 | 3단계 |
+| 랜딩 상담사 카드의 이름 · 라벨 출처 | 1-3. 지금은 `chatbot-prompts.json`에만 있어 웹이 읽을 수 없다. 화면용 파일로 따로 빼는 안을 검토한다 |
+| `data/flow-copy.json` v1.1.0 새 문구 검수 | 1-3 전 (사용자) |
 | 데이터 별칭을 꽃 이름으로 교체 + 상담 재평가 | 꽃 이름 확정 뒤 (`type_naming.md` §5) |
 | 상담 프롬프트 v2.8(자해 수단 언급 시 112 · 119 안내 누락) | 1단계와 별도 (`prompt_tuning_workflow.md` §5) |

@@ -1,0 +1,148 @@
+/* 자동 생성 파일 — 직접 고치지 않는다. 원본: docs/design/tokens.json v0.2.1
+   다시 만들기: bun run prepare:web (apps/web/scripts/prepare.ts) */
+
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --color-bg: #F3F7EF;
+  --color-surface: #FFFFFF;
+  --color-primary: #4F7A54;
+  --color-primary-hover: #3B5E3F;
+  --color-primary-tint: #E4ECDF;
+  --color-text: #3E3127;
+  --color-text-sub: #62584E;
+  --color-text-muted: #6E655B;
+  --color-line: #D5E2CF;
+  --color-chip: #FBE3E8;
+  --color-accent: #FFE08A;
+  --color-sage: #9DBE9F;
+  --color-disabled-bg: #C9D6C4;
+  --color-disabled-text: #4A5A47;
+  --color-spring-tint: #FBE3E8;
+  --color-spring-dot: #D97A92;
+  --color-summer-tint: #DDEDF4;
+  --color-summer-dot: #5E97B5;
+  --color-autumn-tint: #F8E5CF;
+  --color-autumn-dot: #C98544;
+  --color-winter-tint: #E7E5F3;
+  --color-winter-dot: #7F78B8;
+  --radius-hero: 28px;
+  --radius-card: 20px;
+  --radius-card-small: 16px;
+  --radius-button: 16px;
+  --radius-bubble: 20px 20px 20px 6px;
+  --radius-bubble-mine: 20px 20px 6px 20px;
+  --radius-pill: 999px;
+  --spacing-touch-min: 44px;
+  --spacing-button-primary: 56px;
+  --spacing-button-secondary: 50px;
+  --spacing-button-inline: 52px;
+  --spacing-input: 48px;
+  --spacing-tab-bar: 56px;
+  --spacing-gutter: 20px;
+  --text-hero: 25px;
+  --text-hero--line-height: 1.38;
+  --text-mirror: 23px;
+  --text-mirror--line-height: 1.42;
+  --text-flower-name: 30px;
+  --text-flower-name--line-height: 1.1;
+  --text-screen-title: 24px;
+  --text-screen-title--line-height: 1.3;
+  --text-report-section: 22px;
+  --text-report-section--line-height: 1.4;
+  --text-section: 20px;
+  --text-section--line-height: 1.4;
+  --text-body: 15px;
+  --text-body--line-height: 1.65;
+  --text-chat: 14px;
+  --text-chat--line-height: 1.6;
+  --text-small: 13px;
+  --text-small--line-height: 1.5;
+  --text-caption: 12px;
+  --text-caption--line-height: 1.5;
+  --text-hand: 19px;
+  --text-hand--line-height: 1.3;
+}
+
+@theme inline {
+  --font-display: var(--font-gowun-batang), "Gowun Batang", serif;
+  --font-body: var(--font-gowun-dodum), "Gowun Dodum", system-ui, sans-serif;
+  --font-hand: var(--font-gaegu), "Gaegu", cursive;
+}
+
+@utility type-hero {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 25px;
+  line-height: 1.38;
+}
+
+@utility type-mirror {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 23px;
+  line-height: 1.42;
+}
+
+@utility type-flower-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+@utility type-screen-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+@utility type-report-section {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.4;
+}
+
+@utility type-section {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+@utility type-body {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+@utility type-chat {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@utility type-small {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@utility type-caption {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@utility type-hand {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.3;
+}

@@ -1,0 +1,50 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* 토큰 파일에 없는 화면 틀 값 (docs/design/design_spec.md §4: 데스크톱은 가운데 정렬 최대 폭 480px) */
+@theme {
+  --container-app: 480px;
+}
+
+@layer base {
+  html {
+    /* 데스크톱에서 화면 바깥 여백의 색 */
+    background: var(--color-primary-tint);
+  }
+
+  body {
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--color-text);
+    /* 한국어가 단어 중간에서 끊기지 않게 한다 (tokens.json text.wordBreak) */
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--color-primary);
+  }
+
+  a:hover {
+    color: var(--color-primary-hover);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary-hover);
+    outline-offset: 2px;
+  }
+}
+
+/* 움직임 줄이기 설정이면 애니메이션 · 전환을 멈춘다 (design_spec §5.3) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

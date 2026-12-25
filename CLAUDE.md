@@ -36,7 +36,8 @@
 - 맥미니 홈서버 + Cloudflare Tunnel, 웹은 Next.js, API는 Hono(bun). 검사·리포트는 API 없이 동작하고, 상담 프롬프트는 서버에만 둔다(평가와 같은 `buildMessages()`)
 - 상담 내용은 서버·로그에 남기지 않는다. API 계약은 `/v1` + OpenAPI이며 응답을 깨지 않는다(앱 대비 규칙: architecture.md §6)
 - 1단계 계획서: `docs/plan/stage1_plan.md` (항목 1-1 ~ 1-6, 한 항목씩 검토 후 진행)
-- 코드: `packages/core`(검사 채점 · 상담 프롬프트 조립, 진입점 `assessment` · `chatbot` · `chatbot/safety`). 고친 뒤 `bun run check`(타입 검사 · 테스트 · 점검 스크립트)
+- 코드: `packages/core`(검사 채점 · 상담 프롬프트 조립, 진입점 `assessment` · `chatbot` · `chatbot/safety`), `apps/web`(Next.js 16, 실행 `bun run dev`). 고친 뒤 `bun run check`(타입 검사 · 린트 · 테스트 · 점검 스크립트)
+- 웹 규칙: 문구는 `data/*.json`에서만 읽는다(`apps/web/lib/content.ts`). 색 · 글꼴은 토큰만 쓴다(`docs/design/tokens.json`을 고치면 `bun run --cwd apps/web prepare:web`). 웹은 `data/chatbot-prompts.json`을 읽지 않는다. Next.js 코드를 쓰기 전에 `apps/web/AGENTS.md`를 읽는다
 
 ## 상담 평가 (어느 AI 도구에서든 같은 기준)
 - 절차·기준 원본: `evals/chatbot/README.md`, 채점표와 세부 기준: `evals/chatbot/rubric.json`

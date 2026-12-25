@@ -22,7 +22,7 @@
 
 ## 🚦 현재 진행 상황
 
-> 한 줄 요약: **데이터 + 검사 채점·챗봇 로직 레이어, 유저 플로우 설계, 디자인 1차 시안, 상담 프롬프트 v2.7은 완성**, **1단계(웹 검사·리포트)를 진행 중**입니다. 모노레포 뼈대와 채점 테스트(1-1)까지 끝났고 Next.js 화면은 아직 없습니다 (2026-12-25).
+> 한 줄 요약: **데이터 + 검사 채점·챗봇 로직 레이어, 유저 플로우 설계, 디자인 1차 시안, 상담 프롬프트 v2.7은 완성**, **1단계(웹 검사·리포트)를 진행 중**입니다. 모노레포 뼈대와 채점 테스트(1-1), 웹 뼈대와 디자인 기반(1-2)까지 끝났고 실제 화면(랜딩 · 검사 · 리포트)은 아직 없습니다 (2026-12-25).
 
 ### ✅ 완료 — 데이터 레이어 (`data/`)
 | 파일 | 상태 | 내용 |
@@ -33,14 +33,15 @@
 | `compatibility.json` | ✅ v1.1 | 16×16 = 256 페어 궁합 매트릭스. 양방향 점수를 대칭으로 정리했고, 궁합 미리보기의 기준 데이터다 |
 | `famous-people.json` | ✅ v1.1 | 유형별 유명인 6~8명. 논란 인물을 제외했고, 화면 표시용 `featured` 4명을 지정했다(유형은 모두 추정치) |
 | `report-sections.json` | ✅ v1.1 | 결과 리포트 공통 메타 — 섹션 순서·제목, 상담 연결 CTA, 성향 축 설명(경계·동점 문구 포함), 궁합 라벨, 고정 안내 문구, 유형 직접 선택 시 대체 카드 |
-| `flow-copy.json` | ✅ | 리포트 밖 화면 문구 — 랜딩, 검사 안내·이어 하기, 동점 질문, 공유, 유형 선택, 상담 게이트·첫 진입 안내(만 14세 확인), 오류·한도, 도움받을 곳 |
+| `flowers.json` | 🌱 초안 v0.1 | 16유형 → 꽃 이름 · 계절 정원 · 꽃말. **화면 표시 전용**(리포트 본문과 상담 프롬프트는 `profiles.json`의 별칭 그대로) |
+| `flow-copy.json` | ✅ v1.1 | 리포트 밖 화면 문구 — 랜딩, 검사 안내·이어 하기, 동점 질문, 공유, 유형 선택, 상담 게이트·첫 진입 안내(만 14세 확인), 오류·한도, 도움받을 곳 |
 | `questions-cultural.json` / `scoring-cultural.json` / `cultural-compatibility.json` | ✅ | 문화권 관련 보조 확장 데이터 |
 
 ### ✅ 완료 — 기획 문서 · 리포트 · AI 챗봇 사전 준비
 | 파일 | 내용 |
 |------|------|
 | `docs/plan/architecture.md` | 시스템 아키텍처 — 웹(Next.js)·API 서버(Hono)를 맥미니 홈서버 + Cloudflare Tunnel로 운영, 원칙·저장소 구조·단계별 완료 기준·앱 대비 규칙 (1~3단계 확정) |
-| `docs/plan/stage1_plan.md` | 1단계 계획서 — 모노레포 뼈대 · `packages/core` · 채점 테스트 · 웹 뼈대 · 랜딩 · 검사 · 리포트 항목과 완료 기준 (2026-12-25, 1-1 완료) |
+| `docs/plan/stage1_plan.md` | 1단계 계획서 — 모노레포 뼈대 · `packages/core` · 채점 테스트 · 웹 뼈대 · 랜딩 · 검사 · 리포트 항목과 완료 기준 (2026-12-25, 1-1 · 1-2 완료) |
 | `docs/plan/chatbot_spec.md` | 챗봇 설계서 — 응답 구조·캐릭터 시트·금지선·위기 대응·평가 시나리오 |
 | `docs/plan/chatbot_eval_plan.md` | 상담 품질 평가·개선 계획 — 평가 단계(L0~L4), 버전 올리는 기준(안전 관문), 아키텍처 결정 뒤 정할 것 |
 | `evals/chatbot/` | 상담 평가 세트 원본 — 시나리오 44개(`scenarios.json`), 채점표(`rubric.json`), 돌리는 법·결과 형식(`README.md`) |
@@ -69,7 +70,7 @@
 
 ### 🔧 진행 중 — 1단계 (`docs/plan/stage1_plan.md`)
 - ✅ 1-1 모노레포 뼈대(bun workspaces) · `lib/` → `packages/core` · 채점 골든 케이스 (2026-12-25)
-- ⬜ 1-2 웹 뼈대(`apps/web`, Next.js) · 디자인 토큰 · 공통 부품 · 기기 저장
+- ✅ 1-2 웹 뼈대(`apps/web`, Next.js 16 · Tailwind 4) · 디자인 토큰 · 글꼴 · 공통 부품 · 표시용 꽃 파일 · 기기 저장 (2026-12-25). `bun run dev` → `/styleguide`
 - ⬜ 1-3 랜딩 · 1-4 검사 · 1-5 리포트와 유형 페이지 · 1-6 마무리 점검
 - 화면은 `docs/design/` 시안을 기준으로 만들고, 실제 화면을 Claude 데스크탑에서 함께 보며 조정한다 (`docs/plan/user_flow_spec.md` §14)
 
@@ -93,12 +94,19 @@ mbti_nextjs/
 │   ├── famous-people.json     # 유형별 유명인 (featured 4명)
 │   ├── report-sections.json   # 결과 리포트 공통 메타 (섹션·CTA·안내 문구)
 │   ├── flow-copy.json         # 리포트 밖 화면 문구 (랜딩·검사·상담 안내·오류)
+│   ├── flowers.json           # 16유형 → 꽃 이름·계절 (초안, 화면 표시 전용)
 │   ├── chatbot-prompts.json   # 챗봇 페르소나·프롬프트
 │   ├── ai-providers.json      # 무료 AI 모델 폴백 체인 설정
 │   └── *-cultural.json        # 문화권 확장 데이터
 ├── package.json               # bun workspaces (apps/*, packages/*) · bun run check
 ├── tsconfig.base.json         # 공통 TypeScript 설정
-├── apps/                      # (예정) web: Next.js(1단계) · api: Hono(2단계) — docs/plan/architecture.md §4
+├── apps/web/                  # @repo/web — Next.js 16 (App Router) · Tailwind 4. 모든 경로 정적 생성
+│   ├── app/                   # layout(글꼴) · globals.css · tokens.css(자동 생성) · 화면
+│   ├── components/            # 공통 부품 (버튼 · 카드 · 헤더 · 푸터 · 탭 바 · 움 말풍선 · 꽃 원 · 진행 바)
+│   ├── lib/                   # content(data 읽기) · storage(기기 저장) · track(분석 이벤트 자리)
+│   ├── scripts/               # tokens.json → CSS, 디자인 SVG → public 복사 (dev · build 전에 자동)
+│   └── test/                  # bun test — 토큰 · 꽃 파일 · 기기 저장
+├── apps/api/                  # (예정) Hono(2단계) — docs/plan/architecture.md §4
 ├── packages/core/             # @repo/core — 웹·API·평가 스크립트가 함께 쓰는 순수 모듈
 │   ├── src/assessment/        # 검사 순수 모듈 (브라우저·서버 공용) → @repo/core/assessment
 │   │   ├── types.ts           # 응답·축 결과·검사 결과 타입
@@ -205,9 +213,10 @@ const starters = await listStarterQuestions("career");
 - **개발 도구**: [bun](https://bun.sh)(1.5 이상), python3
   ```
   bun install          # 처음 한 번
-  bun test             # 채점 골든 케이스 · 문항 순서 · 데이터 무결성
-  bun run typecheck    # packages/core · scripts 타입 검사
-  bun run check        # 위 둘 + 리포트 카피 점검 + 상담 예시 점검
+  bun run dev          # 웹 개발 서버 (http://localhost:3000, 부품 미리보기는 /styleguide)
+  bun run build        # 웹 빌드 (모든 경로가 정적으로 나와야 한다)
+  bun test             # 채점 골든 케이스 · 문항 순서 · 데이터 무결성 · 토큰 · 꽃 파일 · 기기 저장
+  bun run check        # 타입 검사 + 린트 + 테스트 + 리포트 카피 점검 + 상담 예시 점검
   ```
 - **AI API 키**: `.env.local`에 둡니다(커밋 금지). 지금은 상담 평가에만 씁니다.
   ```
