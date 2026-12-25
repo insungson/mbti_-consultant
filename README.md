@@ -22,7 +22,7 @@
 
 ## 🚦 현재 진행 상황
 
-> 한 줄 요약: **데이터 + 검사 채점·챗봇 로직 레이어, 유저 플로우 설계, 디자인 1차 시안은 완성**, **Next.js 앱(UI)은 미착수** 상태입니다.
+> 한 줄 요약: **데이터 + 검사 채점·챗봇 로직 레이어, 유저 플로우 설계, 디자인 1차 시안, 상담 프롬프트 v2.7은 완성**, **1단계(웹 검사·리포트)를 진행 중**입니다. 모노레포 뼈대와 채점 테스트(1-1)까지 끝났고 Next.js 화면은 아직 없습니다 (2026-12-25).
 
 ### ✅ 완료 — 데이터 레이어 (`data/`)
 | 파일 | 상태 | 내용 |
@@ -40,20 +40,22 @@
 | 파일 | 내용 |
 |------|------|
 | `docs/plan/architecture.md` | 시스템 아키텍처 — 웹(Next.js)·API 서버(Hono)를 맥미니 홈서버 + Cloudflare Tunnel로 운영, 원칙·저장소 구조·단계별 완료 기준·앱 대비 규칙 (1~3단계 확정) |
+| `docs/plan/stage1_plan.md` | 1단계 계획서 — 모노레포 뼈대 · `packages/core` · 채점 테스트 · 웹 뼈대 · 랜딩 · 검사 · 리포트 항목과 완료 기준 (2026-12-25, 1-1 완료) |
 | `docs/plan/chatbot_spec.md` | 챗봇 설계서 — 응답 구조·캐릭터 시트·금지선·위기 대응·평가 시나리오 |
 | `docs/plan/chatbot_eval_plan.md` | 상담 품질 평가·개선 계획 — 평가 단계(L0~L4), 버전 올리는 기준(안전 관문), 아키텍처 결정 뒤 정할 것 |
 | `evals/chatbot/` | 상담 평가 세트 원본 — 시나리오 44개(`scenarios.json`), 채점표(`rubric.json`), 돌리는 법·결과 형식(`README.md`) |
-| `scripts/run_chat_eval.ts` | 상담 평가 실행([bun](https://bun.sh) 필요) — 프롬프트 묶음 뽑기(`--dry-run`), Claude CLI·Codex CLI·연결 명령(`--call`)으로 시나리오 48회 실행 → `evals/chatbot/results/` |
+| `scripts/run_chat_eval.ts` | 상담 평가 실행([bun](https://bun.sh) 필요) — 프롬프트 묶음 뽑기(`--dry-run`), Claude CLI·Codex CLI·연결 명령(`--call`)으로 시나리오 76회 실행 → `evals/chatbot/results/` |
 | `.agents/skills/chat-eval/` | 상담 평가 스킬 — Codex·Antigravity·Claude Code가 같은 절차와 기준(`evals/chatbot/README.md`)으로 평가를 돌리고 채점하게 하는 안내 |
 | `scripts/check_chat_replies.py` | 상담 답변 자동 점검 — 예시 대화 점검(`--examples`), 평가 결과 채점·통과율·기준선 비교 |
 | `docs/plan/report_spec.md` | 결과 리포트 사양 — 섹션 구성·데이터 스키마·CTA·변경 기록 |
 | `docs/plan/copy_tone_guide.md` | "거울" 카피 톤 가이드 — 리포트·공유 카드·CTA 공통 문체 규칙 |
 | `docs/plan/user_flow_spec.md` | 유저 플로우 설계 — 검사 → 리포트 → 상담 화면 흐름, 채점 규칙(동점·경계), 위기 카드·면책 위치, 저장·개인정보, 분석 이벤트 |
-| `lib/assessment/*.ts` | 검사 순수 모듈(브라우저·서버 공용) — 문항 페이지 나누기, 축 합계·동점 확인·유형 판정, 스펙트럼 표시 비율 |
+| `packages/core/src/assessment/*.ts` | 검사 순수 모듈(브라우저·서버 공용) — 문항 페이지 나누기, 축 합계·동점 확인·유형 판정, 스펙트럼 표시 비율 |
 | `scripts/check_report_copy.py` | 리포트 카피 검사(톤 금지 패턴·스키마·길이·유형 간 반복). 카피를 고친 뒤 `python3 scripts/check_report_copy.py data/profiles.json` |
-| `data/chatbot-prompts.json` | **v2.4** — 페르소나 3종(지온/하랑/다온) + 인정→탐색→격려→안전 응답 구조 + 대화 이어 가기 규칙(사용자가 요청한 대화 방식 우선) + 캐릭터별 듣는 방식·말투·금지선·예시 대화(세 번 주고받기, 거절·정정·의심 장면 포함) + 공통 가드레일 + 위기 대응 프로토콜(상담 자원 전화·문자 연결 정보 포함) + 추천 질문 + 대화 첫 인사말 |
-| `data/ai-providers.json` | 무료 AI 모델 폴백 체인 설정 (토큰 소진 시 자동 전환) |
-| `lib/chatbot/*.ts` | 프레임워크 무관 순수 TS 모듈 (프롬프트 조립 + 폴백 호출 + 위기 감지 안전망) |
+| `data/chatbot-prompts.json` | **v2.7.0** (2026-11-25 채택, v2.5~v2.7 변경은 `docs/plan/chatbot_spec.md` §0) — 페르소나 3종(지온/하랑/다온) + 인정→탐색→격려→안전 응답 구조 + 대화 이어 가기 규칙(사용자가 요청한 대화 방식 우선) + 캐릭터별 듣는 방식·말투·금지선·예시 대화(세 번 주고받기, 거절·정정·의심 장면 포함) + 공통 가드레일 + 위기 대응 프로토콜(상담 자원 전화·문자 연결 정보 포함) + 추천 질문 + 대화 첫 인사말 |
+| `data/ai-providers.json` | 무료 AI 모델 폴백 체인 설정 (토큰 소진 시 자동 전환). **초기 설정이며 2단계에서 다시 정한다** — 실제 상담은 Cloudflare Workers AI만 쓴다 |
+| `packages/core/src/chatbot/*.ts` | 프레임워크 무관 순수 TS 모듈 (프롬프트 조립 + 폴백 호출 + 위기 감지 안전망) |
+| `packages/core/test/` | 채점 골든 케이스(`golden/assessment-cases.json`, 앱 단계에서도 같은 파일로 대조) · 문항 순서 · 데이터 무결성 · 위기 키워드 테스트. `bun test` |
 
 ### ✅ 완료 — 디자인 1차 확정 (`docs/design/`, 2026-10-30)
 | 파일 | 내용 |
@@ -65,11 +67,15 @@
 | `docs/design/mockups/round2/` | 시안 보드 5장 (PNG + 브라우저로 여는 HTML) |
 | `docs/design/assets/` | 꽃 16종 · 캐릭터 4종(움 · 지온 · 하랑 · 다온) SVG 스케치 |
 
-### ⬜ 미착수 — 애플리케이션 레이어
-- Next.js 앱 스캐폴딩 (`package.json`, `app/`, `next.config.*` 없음)
-- 검사 플로우 UI(문항 → 점수 계산 → 결과), 결과/프로필/궁합 페이지
-- API 서버(Hono) 상담 연결 및 채팅 UI (`docs/plan/architecture.md` 2단계)
+### 🔧 진행 중 — 1단계 (`docs/plan/stage1_plan.md`)
+- ✅ 1-1 모노레포 뼈대(bun workspaces) · `lib/` → `packages/core` · 채점 골든 케이스 (2026-12-25)
+- ⬜ 1-2 웹 뼈대(`apps/web`, Next.js) · 디자인 토큰 · 공통 부품 · 기기 저장
+- ⬜ 1-3 랜딩 · 1-4 검사 · 1-5 리포트와 유형 페이지 · 1-6 마무리 점검
 - 화면은 `docs/design/` 시안을 기준으로 만들고, 실제 화면을 Claude 데스크탑에서 함께 보며 조정한다 (`docs/plan/user_flow_spec.md` §14)
+
+### ⬜ 미착수 — 2 · 3단계
+- API 서버(Hono) 상담 연결 및 채팅 UI (`docs/plan/architecture.md` 2단계)
+- 맥미니 서버 구성(도메인 · Cloudflare Tunnel) · 출시 준비 (3단계)
 
 ---
 
@@ -90,29 +96,33 @@ mbti_nextjs/
 │   ├── chatbot-prompts.json   # 챗봇 페르소나·프롬프트
 │   ├── ai-providers.json      # 무료 AI 모델 폴백 체인 설정
 │   └── *-cultural.json        # 문화권 확장 데이터
+├── package.json               # bun workspaces (apps/*, packages/*) · bun run check
+├── tsconfig.base.json         # 공통 TypeScript 설정
 ├── apps/                      # (예정) web: Next.js(1단계) · api: Hono(2단계) — docs/plan/architecture.md §4
-├── packages/core/             # (예정) 지금의 lib/ 를 옮겨 웹·API·평가 스크립트가 함께 씀(1단계)
-├── deploy/                    # (예정) 맥미니 실행 설정(3단계)
-├── lib/
-│   ├── assessment/            # 검사 순수 모듈 (브라우저·서버 공용)
+├── packages/core/             # @repo/core — 웹·API·평가 스크립트가 함께 쓰는 순수 모듈
+│   ├── src/assessment/        # 검사 순수 모듈 (브라우저·서버 공용) → @repo/core/assessment
 │   │   ├── types.ts           # 응답·축 결과·검사 결과 타입
 │   │   ├── order.ts           # 문항 페이지 나누기 (presentation.order)
 │   │   ├── scoring.ts         # 축 합계·동점 확인·유형 판정·표시 비율
 │   │   └── index.ts           # export
-│   └── chatbot/               # 프레임워크 무관 챗봇 로직 (순수 TS)
-│       ├── types.ts           # 공통 타입
-│       ├── buildPrompt.ts     # 페르소나+프로필+이력 → OpenAI 메시지 조립 (순수 함수)
-│       ├── safety.ts          # 위기 키워드 감지·상담 자원 안내 (순수 함수)
-│       ├── providerChain.ts   # 무료 모델 폴백 호출 클라이언트
-│       └── index.ts           # getAdvice() 진입점 + 데이터 로딩
+│   ├── src/chatbot/           # 프레임워크 무관 챗봇 로직 (순수 TS) → @repo/core/chatbot (서버 전용)
+│   │   ├── types.ts           # 공통 타입
+│   │   ├── buildPrompt.ts     # 페르소나+프로필+이력 → OpenAI 메시지 조립 (순수 함수)
+│   │   ├── safety.ts          # 위기 키워드 감지·상담 자원 안내 (순수 함수) → @repo/core/chatbot/safety
+│   │   ├── providerChain.ts   # 무료 모델 폴백 호출 클라이언트
+│   │   └── index.ts           # getAdvice() 진입점 + 데이터 로딩
+│   └── test/                  # bun test — 채점 골든 케이스(golden/), 문항 순서, 데이터 무결성, 위기 키워드
+├── deploy/                    # (예정) 맥미니 실행 설정(3단계)
 ├── scripts/
 │   ├── check_report_copy.py   # 리포트 카피 검사 (python3, 의존성 없음)
 │   ├── check_chat_replies.py  # 상담 답변 자동 점검·평가 결과 채점 (python3, 의존성 없음)
-│   └── run_chat_eval.ts       # 상담 평가 실행: 프롬프트 묶음·Claude/Codex CLI·연결 명령 (bun)
+│   ├── run_chat_eval.ts       # 상담 평가 실행: 프롬프트 묶음·Claude/Codex CLI·연결 명령 (bun)
+│   ├── eval_bridge_openai.py  # 평가용 연결 명령: OpenAI 호환 API(Cloudflare · Google AI Studio 등) 호출
+│   └── summarize_eval_calls.py # 평가 호출 기록(응답 시간·토큰) 요약
 ├── evals/
 │   └── chatbot/               # 상담 평가 세트·절차 원본 (README.md, scenarios.json, rubric.json, results/, rendered/는 자동 생성)
 ├── docs/
-│   ├── plan/                  # 기획 문서 (overview, architecture, chatbot_spec, chatbot_eval_plan, report_spec, copy_tone_guide, user_flow_spec)
+│   ├── plan/                  # 기획 문서 (overview, architecture, stage1_plan, chatbot_spec, chatbot_eval_plan, report_spec, copy_tone_guide, user_flow_spec, 평가 계획들)
 │   └── design/                # 디자인 기준 (design_spec, type_naming, tokens.json, 시안, SVG 에셋)
 ├── .agents/
 │   └── skills/chat-eval/      # 상담 평가 스킬 (Codex·Antigravity가 읽음)
@@ -156,7 +166,7 @@ Gemini Flash  →  Groq (Llama 3.3 70B)  →  Cerebras  →  OpenRouter(무료 �
 
 ### 사용 예시 (앱 구축 후)
 ```ts
-import { getAdvice, listStarterQuestions } from "@/lib/chatbot";
+import { getAdvice, listStarterQuestions } from "@repo/core/chatbot"; // 서버에서만
 
 // 검사 결과(typeCode)와 사용자 질문으로 조언 생성
 const res = await getAdvice({
@@ -182,7 +192,7 @@ const starters = await listStarterQuestions("career");
 
 | 단계 | 내용 | 상태 |
 |------|------|------|
-| **1단계 · 웹 검사·리포트** | 모노레포 뼈대(`apps/web`, `packages/core`) + Next.js(TypeScript/Tailwind), 디자인 토큰·글꼴·공통 부품, 랜딩, 60문항 검사, 결과 리포트·공유. API 없이 동작 | 확정 |
+| **1단계 · 웹 검사·리포트** | 모노레포 뼈대(`apps/web`, `packages/core`) + Next.js(TypeScript/Tailwind), 디자인 토큰·글꼴·공통 부품, 랜딩, 60문항 검사, 결과 리포트·공유. API 없이 동작 | 진행 중 (1-1 완료, `docs/plan/stage1_plan.md`) |
 | **2단계 · API 서버 + 상담** | `apps/api`(Hono · bun, `/v1` + OpenAPI), `/v1/chat` 스트리밍, 사용 한도, 봇 차단(Turnstile), 채팅 UI | 확정 |
 | **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 확정 |
 | **4~6단계 · 앱(KMP) · 커뮤니티 · 유료** | 1~3단계가 모두 끝난 뒤 계획. 그 전까지는 넘어가기 쉽게 만드는 규칙만 지킨다(architecture.md §6) | 1~3단계 뒤 |
@@ -192,14 +202,20 @@ const starters = await listStarterQuestions("career");
 ## ⚙️ 로컬 설정 메모
 
 - **git**: GitHub [insungson/mbti_-consultant](https://github.com/insungson/mbti_-consultant) (`main`, SSH 원격)
-- **AI API 키**: 챗봇 사용 시 무료 키를 환경변수로 설정. 각 제공자 가입 URL은 `data/ai-providers.json`의 `signupURL` 참조.
+- **개발 도구**: [bun](https://bun.sh)(1.5 이상), python3
   ```
-  GEMINI_API_KEY=...        # https://aistudio.google.com/apikey
-  GROQ_API_KEY=...          # https://console.groq.com/keys
-  CEREBRAS_API_KEY=...      # https://cloud.cerebras.ai
-  OPENROUTER_API_KEY=...    # https://openrouter.ai/keys
+  bun install          # 처음 한 번
+  bun test             # 채점 골든 케이스 · 문항 순서 · 데이터 무결성
+  bun run typecheck    # packages/core · scripts 타입 검사
+  bun run check        # 위 둘 + 리포트 카피 점검 + 상담 예시 점검
   ```
-  > 키는 **서버 측에서만** 사용하세요(브라우저 노출 금지). 하나만 설정해도 동작하며, 없는 제공자는 폴백 체인에서 자동 skip됩니다.
+- **AI API 키**: `.env.local`에 둡니다(커밋 금지). 지금은 상담 평가에만 씁니다.
+  ```
+  CLOUDFLARE_ACCOUNT_ID=...   # Cloudflare Workers AI — 서비스 상담 모델(Gemma 4 26B), 채택 전 확인 평가
+  CLOUDFLARE_API_TOKEN=...
+  GEMINI_API_KEY=...          # Google AI Studio — 프롬프트 다듬기 평가 전용 (실제 사용자 상담에는 쓰지 않음)
+  ```
+  > 키는 **서버 측에서만** 사용하세요(브라우저 노출 금지). 사용법은 `evals/chatbot/README.md`, 역할 구분은 `docs/plan/prompt_tuning_workflow.md` §0.
 
 ---
 

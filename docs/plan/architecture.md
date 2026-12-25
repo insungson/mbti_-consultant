@@ -20,7 +20,7 @@
 
 | # | 단계 | 상태 |
 |---|---|---|
-| 1 | 모노레포 뼈대 + 웹 검사·리포트 (API 없이 동작. 화면은 Claude 데스크탑에서 함께 조정, `user_flow_spec.md` §14) | **확정** |
+| 1 | 모노레포 뼈대 + 웹 검사·리포트 (API 없이 동작. 화면은 Claude 데스크탑에서 함께 조정, `user_flow_spec.md` §14) | **확정** · 계획서 `stage1_plan.md` · 1-1 완료(2026-12-25) |
 | 2 | API 서버(Hono) + 상담 연결 | **확정** |
 | 3 | 맥미니 서버 구성(도메인 · Tunnel) + 출시 준비 | **확정** |
 | 4 | 앱 (KMP Android · iOS) | 1~3단계가 끝난 뒤 계획 |
@@ -51,13 +51,13 @@
 ## 3. 원칙
 
 1. **검사·리포트는 API를 부르지 않는다.**
-   - 정적 데이터와 기기 안 채점(`lib/assessment`)으로 돈다.
+   - 정적 데이터와 기기 안 채점(`packages/core`의 `assessment`)으로 돈다.
    - 집 서버가 잠깐 멈춰도 Cloudflare 캐시로 보인다.
    - AI나 API가 멈춰도 무료 유입 흐름이 끊기지 않는다.
    - 나중에 웹만 정적 호스팅으로 옮기기도 쉽다.
 2. **API는 클라이언트와 상관없는 하나의 계약이다.** `/v1`을 붙이고 OpenAPI로 정의한다. 웹 전용 BFF(웹만을 위한 중간 서버)는 만들지 않는다.
 3. **상담 프롬프트는 서버에만 둔다.**
-   - 평가 스크립트(`scripts/run_chat_eval.ts`)와 API가 같은 `buildMessages()`(`lib/chatbot/buildPrompt.ts`)를 쓴다. 그래서 평가한 프롬프트가 곧 서비스 프롬프트다.
+   - 평가 스크립트(`scripts/run_chat_eval.ts`)와 API가 같은 `buildMessages()`(`packages/core/src/chatbot/buildPrompt.ts`)를 쓴다. 그래서 평가한 프롬프트가 곧 서비스 프롬프트다.
    - 프롬프트를 바꿔도 앱을 다시 배포할 필요가 없다.
 4. **상담 내용은 서버에 저장하지 않는다.** 서버 로그에도 메시지 본문을 남기지 않는다(`user_flow_spec.md` §10.6 · §11 유지).
 5. **실제 사용자 상담은 Cloudflare Workers AI로만 한다.** Workers AI는 입력을 학습에 쓰거나 저장하지 않는다.
@@ -70,14 +70,15 @@
 ```
 apps/web        Next.js (1단계)
 apps/api        Hono · Bun (2단계)
-packages/core   지금의 lib/assessment · lib/chatbot (웹 · API · 평가 스크립트가 함께 씀)
+packages/core   검사 채점 · 상담 프롬프트 조립 (웹 · API · 평가 스크립트가 함께 씀. 2026-12-25 lib/ 에서 옮김)
 deploy/         맥미니 실행 설정 (3단계)
 data/ evals/ scripts/ docs/   지금 위치 그대로
 (apps/mobile)   4단계에 추가할 자리. 같은 저장소에서 data/를 빌드 때 읽게 둔다
 ```
 
 - `data/`는 콘텐츠 원본이라 위치를 바꾸지 않는다(`CLAUDE.md` · 평가 경로 유지).
-- `lib/` → `packages/core`로 옮길 때 `scripts/run_chat_eval.ts`의 import 경로도 함께 바꾼다(1단계).
+- `lib/` → `packages/core`로 옮기고 `scripts/run_chat_eval.ts`의 import 경로도 함께 바꿨다(2026-12-25). 옮기기 전후의 프롬프트 묶음(`--dry-run`)이 같음을 확인했다.
+- 진입점은 셋이다: `@repo/core/assessment`(브라우저 가능) · `@repo/core/chatbot`(서버 전용) · `@repo/core/chatbot/safety`(순수). 평가 스크립트는 상대 경로로 읽는다.
 
 ## 5. 견고하게: 단계별 완료 기준
 

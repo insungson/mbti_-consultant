@@ -1,0 +1,15 @@
+{
+  "name": "personality-type-service",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p scripts",
+    "check": "bun run typecheck && bun test && python3 scripts/check_report_copy.py data/profiles.json && python3 scripts/check_chat_replies.py --examples"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "typescript": "^5"
+  }
+}

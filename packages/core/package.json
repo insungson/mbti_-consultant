@@ -1,0 +1,12 @@
+{
+  "name": "@repo/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "검사 채점과 상담 프롬프트 조립. 웹 · API 서버 · 평가 스크립트가 함께 쓴다 (docs/plan/architecture.md §4)",
+  "exports": {
+    "./assessment": "./src/assessment/index.ts",
+    "./chatbot": "./src/chatbot/index.ts",
+    "./chatbot/safety": "./src/chatbot/safety.ts"
+  }
+}

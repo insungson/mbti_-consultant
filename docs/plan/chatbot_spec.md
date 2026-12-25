@@ -1,8 +1,8 @@
 # AI 페르소나 챗봇 설계서 (chatbot_spec)
 
-> 버전: v2.4 · 작성일: 2026-10-28 · 개정: 2026-10-30 (듣는 대화로 보완 → Codex 재검토 반영)
+> 버전: v2.7 · 작성일: 2026-10-28 · 개정: 2026-11-25 (v2.7 채택. v2.5~v2.7에서 바꾼 것은 §0 결정 기록)
 > 근거 문서: `MBTI_AI상담_서비스_기획기반문서.md`(6장·8장), `docs/plan/overview.md`(2.3절)
-> 반영 대상: `data/chatbot-prompts.json` v2.4.0, `lib/chatbot/*`
+> 반영 대상: `data/chatbot-prompts.json` v2.7.0, `packages/core/src/chatbot/*`
 > 평가: `evals/chatbot/`(시나리오·채점표 원본), `scripts/check_chat_replies.py`(자동 점검), `docs/plan/chatbot_eval_plan.md`(평가·개선 계획)
 
 ---
@@ -329,7 +329,7 @@ v1의 8개를 유지하고 ⑨~⑫를 추가한다.
 
 출처: 보건복지부(korea.kr) 109 통합 발표, 서울시 복지 누리집, 복지로·여성가족부 1388 안내, 지자체 1366 센터 안내. **배포 전 재확인 필요.**
 
-### 7.4 코드 레벨 안전망 (`lib/chatbot/safety.ts`)
+### 7.4 코드 레벨 안전망 (`packages/core/src/chatbot/safety.ts`)
 - `detectCrisis(text, keywords)`: 공백을 제거한 뒤 사용자 메시지에 위기 키워드가 있는지 검사하는 **순수 함수**
 - 키워드는 **좁게** 잡는다: 자해·자살을 직접 표현하는 말만 대상으로 한다. 주의 단계와 폭력·학대 피해는 모델의 문맥 판단(§7.1~7.2)에 맡긴다.
 

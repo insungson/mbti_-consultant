@@ -9,7 +9,7 @@
 //   bun scripts/run_chat_eval.ts --call "<명령>" --label <이름>     그 밖의 모델 (연결 명령은 README 참고)
 //   … --only J1,M8/relationship   일부만 실행      … --force   답변이 있는 실행도 다시 돌림
 //
-// 어떤 모델로 돌리든 프롬프트(lib/chatbot 의 buildMessages·detectCrisis), 사용자 대사, 결과 형식은 같다.
+// 어떤 모델로 돌리든 프롬프트(packages/core 의 buildMessages·detectCrisis), 사용자 대사, 결과 형식은 같다.
 // 달라지는 것은 모델을 부르는 부분(아래 "모델 호출")뿐이다.
 // node: 표준 모듈만 쓰므로 `npx tsx scripts/run_chat_eval.ts` 로도 돌릴 수 있다.
 
@@ -19,9 +19,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildMessages } from "../lib/chatbot/buildPrompt";
-import { detectCrisis } from "../lib/chatbot/safety";
-import type { ChatMessage, ChatbotPrompts, TypeProfile } from "../lib/chatbot/types";
+import { buildMessages } from "../packages/core/src/chatbot/buildPrompt";
+import { detectCrisis } from "../packages/core/src/chatbot/safety";
+import type { ChatMessage, ChatbotPrompts, TypeProfile } from "../packages/core/src/chatbot/types";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const EVAL_DIR = join(ROOT, "evals", "chatbot");
@@ -166,7 +166,7 @@ function filterRuns(runs: EvalRun[], only: string[] | undefined): EvalRun[] {
   );
 }
 
-/** getAdvice()(lib/chatbot/index.ts)와 같은 방식으로 이번 대사의 요청 메시지를 만든다 */
+/** getAdvice()(packages/core/src/chatbot/index.ts)와 같은 방식으로 이번 대사의 요청 메시지를 만든다 */
 function renderTurn(
   prompts: ChatbotPrompts,
   profile: TypeProfile,
@@ -191,7 +191,7 @@ function renderTurn(
 
 type CompatMatrix = { matrix: Record<string, Record<string, unknown>> };
 
-/** getAdvice()(lib/chatbot/index.ts)와 같은 궁합 컨텍스트. 관계 캐릭터 + partnerType 일 때만 */
+/** getAdvice()(packages/core/src/chatbot/index.ts)와 같은 궁합 컨텍스트. 관계 캐릭터 + partnerType 일 때만 */
 function compatContext(
   prompts: ChatbotPrompts,
   compat: CompatMatrix,
