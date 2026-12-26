@@ -311,8 +311,9 @@ flowchart TD
 |---|---|---|
 | `ptype.progress` | `{ v, questionsVersion, answers: {q001: 5, …}, tieBreaks: {EI: "E"}, page, updatedAt }` | 결과 저장 직후, [처음부터] |
 | `ptype.result` | §6.4 결과 객체 | [다시 검사하기]로 덮어씀 |
-| `ptype.chat.career` / `.relationship` / `.growth` | `{ v, messages: [{role, content, crisis?, at}], partnerTypeCode? }` | [대화 지우기] |
+| `ptype.chat.career` / `.relationship` / `.growth` | `{ v, messages: [{role, content, crisis?, at}], partnerTypeCode? }` — 끝난 주고받기(내 메시지 + 다 받은 답변)의 짝만 넣는다. `partnerTypeCode`는 하랑 대화에만 | [대화 지우기] |
 | `ptype.chatConsent` | `{ v, ageGroup: "14plus" \| "under14", at }` | 사이트 데이터 삭제 |
+| `ptype.deviceId` | `{ v, id }` — 익명 기기 id(무작위 UUID). 상담 요청의 `X-Device-Id`로 보내며 사용 한도를 세는 데만 쓴다(서버에는 해시로만 남는다, 2026-12-27) | 사이트 데이터 삭제 |
 
 - 키 접두사에는 상표명을 쓰지 않는다.
 - 그 밖에 `sessionStorage`에 `ptype.testSession`(값 `"1"`)을 둔다(2026-12-25). 이 탭에서 하던 검사인지만 나타내며, 새로고침에는 묻지 않고 탭을 닫았다가 다시 왔을 때만 [이어서 하기] [처음부터]를 묻는 데 쓴다(§5.3).

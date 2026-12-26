@@ -7,7 +7,15 @@ import type { Answers, AssessmentResult, AxisKey, Pole, TieBreakAnswers } from "
 export const STORAGE_KEYS = {
   progress: "ptype.progress",
   result: "ptype.result",
+  // 상담 (읽기 규칙은 lib/chatStorage.ts)
+  chatCareer: "ptype.chat.career",
+  chatRelationship: "ptype.chat.relationship",
+  chatGrowth: "ptype.chat.growth",
+  chatConsent: "ptype.chatConsent",
+  deviceId: "ptype.deviceId",
 } as const;
+
+export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
 
 const PROGRESS_VERSION = 1;
 const RESULT_VERSION = 1;
@@ -196,8 +204,17 @@ function read(key: string): string | null {
 }
 
 /** 저장된 값을 해석하지 않고 그대로 읽는다. 지우지 않는다(랜딩처럼 보기만 하는 화면용) */
-export function readRaw(key: (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]): string | null {
+export function readRaw(key: StorageKey): string | null {
   return read(key);
+}
+
+/** 글자 그대로 저장한다. 저장하지 못하면(저장 공간 부족 · 사생활 보호 모드) false */
+export function writeRaw(key: StorageKey, value: string): boolean {
+  return write(key, value);
+}
+
+export function removeRaw(key: StorageKey): void {
+  remove(key);
 }
 
 /** 저장소가 바뀔 때마다 불린다(이 탭 · 다른 탭). 돌려준 함수로 해제한다 */

@@ -1,0 +1,54 @@
+// 상담 화면용 데이터를 읽는 한 곳 (data/chat-display.json · data/chat-limits.json).
+// **서버 컴포넌트에서만 읽고, 브라우저 쪽 컴포넌트에는 속성으로 내려 준다.**
+// 이 파일을 브라우저 쪽 컴포넌트가 직접 읽으면 세 상담사의 인사말 · 추천 질문과 한도 정책 메모가
+// 묶음에 통째로 들어간다(빌드 뒤 scripts/check_client_bundle.ts 가 인사말로 잡는다).
+// 원본은 상담 프롬프트 파일이고, 웹은 거기서 뽑아 만든 이 파일만 읽는다(stage2_plan.md P5).
+import chatDisplayJson from "@data/chat-display.json";
+import chatLimitsJson from "@data/chat-limits.json";
+import type { HistoryLimits } from "./chatStorage";
+import type { CrisisResource, LocalSafety } from "./chatSafety";
+import type { PersonaId } from "./content";
+
+const personas = chatDisplayJson.personas as Record<PersonaId, { greeting: string; starterQuestions: string[] }>;
+
+/** 상담 자원 전체 ([도움받을 곳] · 위기 안내 카드). API 가 멈춰도 뜬다 */
+export const CRISIS_RESOURCES: CrisisResource[] = chatDisplayJson.crisis.resources;
+
+/** 브라우저 쪽 위기 감지에 넘길 것 */
+export const LOCAL_SAFETY: LocalSafety = {
+  keywords: chatDisplayJson.crisis.keywords,
+  resources: CRISIS_RESOURCES,
+};
+
+/** 대화 화면 헤더 아래의 면책 한 줄 */
+export const CHAT_DISCLAIMER: string = chatDisplayJson.disclaimer;
+
+export interface ChatLimitsForScreen {
+  /** 메시지 최대 글자 수 ("{max}자까지") */
+  maxChars: number;
+  history: HistoryLimits;
+}
+
+/** 화면이 지켜야 하는 길이 · 이력 제한. 서버와 같은 파일에서 읽는다(P6) */
+export const CHAT_LIMITS: ChatLimitsForScreen = {
+  maxChars: chatLimitsJson.message.maxChars,
+  history: {
+    maxMessages: chatLimitsJson.history.maxMessages,
+    maxCharsPerMessage: chatLimitsJson.history.maxCharsPerMessage,
+  },
+};
+
+export interface PersonaDisplay {
+  /** 첫 말풍선. {nickname} 자리는 화면이 꽃 이름으로 채운다(꽃 이름은 화면에만 쓴다) */
+  greeting: string;
+  starterQuestions: string[];
+}
+
+export function getPersonaDisplay(personaId: PersonaId): PersonaDisplay {
+  return personas[personaId];
+}
+
+/** 이름으로 자원 하나를 찾는다 (만 14세 미만 화면의 청소년상담). 없으면 undefined */
+export function findResource(name: string): CrisisResource | undefined {
+  return CRISIS_RESOURCES.find((resource) => resource.name === name);
+}

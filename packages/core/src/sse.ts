@@ -8,6 +8,33 @@ export interface SSEMessage {
 }
 
 /**
+ * 조각을 하나씩 꺼낸다. ReadableStream 은 reader 로 읽는다:
+ * `for await (… of stream)` 은 아직 못 쓰는 브라우저가 있다(Safari).
+ * 다 읽기 전에 그만두면(받는 쪽이 return · throw) 흐름을 닫는다.
+ */
+async function* chunksOf(body: ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>): AsyncGenerator<Uint8Array> {
+  if (!("getReader" in body)) {
+    yield* body;
+    return;
+  }
+  const reader = body.getReader();
+  let finished = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        finished = true;
+        return;
+      }
+      if (value) yield value;
+    }
+  } finally {
+    if (!finished) reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
+/**
  * 바이트 흐름을 SSE 메시지로 나눈다.
  * - 줄 끝은 \n · \r\n · \r 모두 받는다
  * - data: 줄이 여러 개면 줄바꿈으로 잇는다
@@ -56,7 +83,7 @@ export async function* parseSSE(
     }
   }
 
-  for await (const chunk of body as AsyncIterable<Uint8Array>) {
+  for await (const chunk of chunksOf(body)) {
     buffer += decoder.decode(chunk, { stream: true });
     yield* drain(false);
   }

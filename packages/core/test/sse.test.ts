@@ -68,4 +68,45 @@ describe("parseSSE", () => {
     for await (const message of parseSSE(stream)) out.push(message);
     expect(out).toEqual(EXPECTED);
   });
+
+  test("다 읽기 전에 그만두면 흐름을 닫는다 (ReadableStream)", async () => {
+    let cancelled = false;
+    let sent = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1;
+        controller.enqueue(new TextEncoder().encode(`data: ${sent}\n\n`));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    for await (const message of parseSSE(stream)) {
+      if (message.data === "2") break;
+    }
+    expect(cancelled).toBe(true);
+    expect(stream.locked).toBe(false);
+  });
+
+  test("흐름이 중간에 오류로 끝나면 그 오류가 그대로 나온다", async () => {
+    let step = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        step += 1;
+        if (step === 1) controller.enqueue(new TextEncoder().encode("data: 1\n\n"));
+        else controller.error(new Error("끊김"));
+      },
+    });
+    const seen: string[] = [];
+    let thrown: unknown;
+    try {
+      for await (const message of parseSSE(stream)) seen.push(message.data);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(Error);
+    expect((thrown as Error).message).toBe("끊김");
+    expect(seen).toEqual(["1"]);
+    expect(stream.locked).toBe(false);
+  });
 });

@@ -1,9 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { readRaw, subscribeStorage, type STORAGE_KEYS } from "./storage";
-
-type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
+import { readRaw, subscribeStorage, type StorageKey } from "./storage";
 
 const serverSnapshot = () => null;
 
