@@ -5,9 +5,10 @@
 // 원본은 상담 프롬프트 파일이고, 웹은 거기서 뽑아 만든 이 파일만 읽는다(stage2_plan.md P5).
 import chatDisplayJson from "@data/chat-display.json";
 import chatLimitsJson from "@data/chat-limits.json";
+import type { HubCard } from "./chatEntry";
 import type { HistoryLimits } from "./chatStorage";
 import type { CrisisResource, LocalSafety } from "./chatSafety";
-import type { PersonaId } from "./content";
+import { COUNSELORS, flowCopy, reportSections, type PersonaId } from "./content";
 
 const personas = chatDisplayJson.personas as Record<PersonaId, { greeting: string; starterQuestions: string[] }>;
 
@@ -51,4 +52,18 @@ export function getPersonaDisplay(personaId: PersonaId): PersonaDisplay {
 /** 이름으로 자원 하나를 찾는다 (만 14세 미만 화면의 청소년상담). 없으면 undefined */
 export function findResource(name: string): CrisisResource | undefined {
   return CRISIS_RESOURCES.find((resource) => resource.name === name);
+}
+
+/**
+ * 상담 허브의 카드 세 장 (design_spec §5.7): 이름 · 라벨 · 담당 범위 한 줄 · 추천 질문 하나.
+ * 담당 범위는 리포트 끝의 상담 카드와 같은 문장을 쓰고, 보여 줄 추천 질문은 flow-copy.json 이 번호로 정한다.
+ */
+export function getHubCards(): HubCard[] {
+  const starterIndex = flowCopy.chatHub.starterIndex as Record<PersonaId, number>;
+  return COUNSELORS.map((counselor) => {
+    const summary = reportSections.finalCta.cards.find((card) => card.personaId === counselor.id)?.summary;
+    const starter = personas[counselor.id].starterQuestions[starterIndex[counselor.id]];
+    if (summary === undefined || starter === undefined) throw new Error(`상담 허브 카드를 만들 수 없다: ${counselor.id}`);
+    return { ...counselor, summary, starter };
+  });
 }

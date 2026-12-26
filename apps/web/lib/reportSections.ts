@@ -23,7 +23,7 @@ export type ReportSectionId = (typeof REPORT_SECTION_IDS)[number];
 export interface SectionCta {
   personaId: PersonaId;
   title: string;
-  /** 상담 프롬프트 파일의 추천 질문 번호. 대화 입력창에 채워 두는 것은 2단계에서 한다 */
+  /** 상담사의 추천 질문 번호. 상담 주소에 실어 보낸다(`?starter=`, lib/chatEntry.ts) */
   starterIndex: number;
 }
 

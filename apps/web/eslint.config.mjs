@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 화면 확인 캡처 · 시안 작업 폴더 (저장소에 올리지 않는다)
+    ".capture/**",
   ]),
 ]);
 

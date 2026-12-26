@@ -4,7 +4,7 @@
 // - 대화에는 끝난 주고받기(내 메시지 + 다 받은 답변)만 넣는다. 받다가 끊긴 답변은 넣지 않는다(P11).
 // 위쪽은 순수 함수(테스트 대상), 아래쪽은 브라우저 저장소를 다루는 얇은 껍데기다.
 import type { PersonaId } from "./content";
-import { STORAGE_KEYS, readRaw, removeRaw, writeRaw, type StorageKey } from "./storage";
+import { STORAGE_KEYS, notifyStorageChange, readRaw, removeRaw, writeRaw, type StorageKey } from "./storage";
 
 /** 상담사 id. 화면 순서는 data/counselors.json (테스트가 둘이 같은지 본다) */
 export const PERSONA_IDS: readonly PersonaId[] = ["career", "relationship", "growth"];
@@ -236,8 +236,18 @@ export function saveConsent(ageGroup: AgeGroup, at: string = new Date().toISOStr
   if (current?.ageGroup === "under14") return current;
   const consent = { ageGroup, at };
   memoryConsent = consent;
-  writeRaw(STORAGE_KEYS.chatConsent, serializeConsent(consent));
+  // 저장하지 못했으면(사생활 보호 모드 등) 메모리 값으로 화면을 다시 그리게 알린다
+  if (!writeRaw(STORAGE_KEYS.chatConsent, serializeConsent(consent))) notifyStorageChange();
   return consent;
+}
+
+/**
+ * 지금 이 기기의 만 14세 확인. 읽기만 하고 저장소를 고치지 않는다(화면이 그리는 중에 읽는다).
+ * 확인 전이면 null
+ */
+export function currentAgeGroup(): AgeGroup | null {
+  const read = readConsent(readRaw(STORAGE_KEYS.chatConsent));
+  return read.status === "ok" ? read.consent.ageGroup : (memoryConsent?.ageGroup ?? null);
 }
 
 /** 익명 기기 id (X-Device-Id). 없으면 만들어 저장한다. 사용 한도를 세는 데만 쓴다 */

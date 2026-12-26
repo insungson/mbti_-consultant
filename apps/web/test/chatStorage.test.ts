@@ -6,6 +6,7 @@ import {
   PERSONA_IDS,
   appendExchange,
   clearThread,
+  currentAgeGroup,
   getDeviceId,
   isPersonaId,
   loadConsent,
@@ -216,6 +217,7 @@ describe("기기 id", () => {
 describe("브라우저 저장소", () => {
   const items = new Map<string, string>();
   let failWrites = false;
+  let notified = 0;
   const fakeWindow = {
     localStorage: {
       getItem: (key: string) => items.get(key) ?? null,
@@ -225,7 +227,10 @@ describe("브라우저 저장소", () => {
       },
       removeItem: (key: string) => void items.delete(key),
     },
-    dispatchEvent: () => true,
+    dispatchEvent: () => {
+      notified += 1;
+      return true;
+    },
   };
   const globals = globalThis as { window?: unknown };
   const previous = globals.window;
@@ -236,6 +241,7 @@ describe("브라우저 저장소", () => {
   beforeEach(() => {
     items.clear();
     failWrites = false;
+    notified = 0;
   });
 
   test("대화: 저장 → 읽기 → 지우기. 상담사끼리 섞이지 않는다", () => {
@@ -284,8 +290,12 @@ describe("브라우저 저장소", () => {
   // 아래 둘은 순서대로 돈다: 이 탭의 기억(저장하지 못할 때 쓰는 것)이 남기 때문이다
   test("만 14세 확인: 고른 것을 기억한다", () => {
     expect(loadConsent()).toBeNull();
+    expect(currentAgeGroup()).toBeNull();
     expect(saveConsent("14plus", AT)).toEqual({ ageGroup: "14plus", at: AT });
     expect(loadConsent()).toEqual({ ageGroup: "14plus", at: AT });
+    expect(currentAgeGroup()).toBe("14plus");
+    // 저장소를 보고 있는 화면이 다시 그리도록 한 번 알린다
+    expect(notified).toBe(1);
     expect(JSON.parse(items.get("ptype.chatConsent")!)).toEqual({ v: 1, ageGroup: "14plus", at: AT });
   });
 
@@ -293,6 +303,9 @@ describe("브라우저 저장소", () => {
     failWrites = true;
     expect(saveConsent("under14", AT)).toEqual({ ageGroup: "under14", at: AT });
     expect(loadConsent()).toEqual({ ageGroup: "under14", at: AT });
+    // 저장하지 못했어도 화면은 다시 그려야 한다(안내 화면에서 넘어가지 못하면 안 된다)
+    expect(notified).toBe(1);
+    expect(currentAgeGroup()).toBe("under14");
     failWrites = false;
     expect(saveConsent("14plus", "2026-12-28T00:00:00.000Z")).toEqual({ ageGroup: "under14", at: AT });
     expect(loadConsent()?.ageGroup).toBe("under14");
@@ -300,5 +313,15 @@ describe("브라우저 저장소", () => {
     items.set("ptype.chatConsent", serializeConsent({ ageGroup: "under14", at: AT }));
     expect(saveConsent("14plus")).toEqual({ ageGroup: "under14", at: AT });
     expect(readConsent(items.get("ptype.chatConsent")!)).toEqual({ status: "ok", consent: { ageGroup: "under14", at: AT } });
+  });
+
+  test("currentAgeGroup 은 읽기만 한다: 망가진 값을 지우지 않고, 알리지도 않는다", () => {
+    items.set("ptype.chatConsent", "{");
+    // 저장된 값을 읽을 수 없으면 이 탭의 기억(앞 테스트의 만 14세 미만)을 쓴다
+    expect(currentAgeGroup()).toBe("under14");
+    expect(items.get("ptype.chatConsent")).toBe("{");
+    expect(notified).toBe(0);
+    items.set("ptype.chatConsent", serializeConsent({ ageGroup: "14plus", at: AT }));
+    expect(currentAgeGroup()).toBe("14plus");
   });
 });

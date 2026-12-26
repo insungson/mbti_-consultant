@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { FlowerCircle, SeasonBadge, TypeChip } from "@/components/Flower";
 import { TabBar } from "@/components/TabBar";
+import { PARTNER_PERSONA } from "@/lib/chatStorage";
 import { characterSrc, fill, flowCopy, reportSections } from "@/lib/content";
 import type { ReportData } from "@/lib/report";
 import { counselorOf, ctaButtonLabel, sectionMeta, subTitle, type ReportSectionId } from "@/lib/reportSections";
@@ -118,6 +119,7 @@ function SectionCta({ id }: { id: ReportSectionId }) {
       <ChatCtaLink
         personaId={cta.personaId}
         sectionId={id}
+        starterIndex={cta.starterIndex}
         className="inline-flex min-h-touch-min shrink-0 items-center rounded-pill bg-primary px-3.5 text-chat text-surface no-underline hover:bg-primary-hover hover:text-surface"
       >
         {ctaButtonLabel(cta.personaId)}
@@ -250,16 +252,42 @@ function Romantic({ data }: { data: ReportData }) {
   );
 }
 
+/** 누르면 다른 화면으로 간다는 표시 */
+function ChevronRight() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0 text-text-sub"
+    >
+      <path d="M9 5l7 7-7 7" />
+    </svg>
+  );
+}
+
 function CompatPreview({ data }: { data: ReportData }) {
   return (
     <Section id="compatPreview">
       <ul className="flex flex-col gap-2">
         {data.compatPreview.map(({ typeCode, flower, levelLabel, line }) => (
           <li key={typeCode}>
-            <Card radius="small" className="flex flex-col gap-2.5 p-4">
+            {/* 카드를 누르면 관계 상담사와의 대화로 가고, 이 카드의 유형이 상대 유형으로 정해진다 (user_flow_spec §8) */}
+            <ChatCtaLink
+              personaId={PARTNER_PERSONA}
+              sectionId="compatPreview"
+              partnerTypeCode={typeCode}
+              className="flex flex-col gap-2.5 rounded-card-small bg-surface p-4 text-text no-underline hover:text-text"
+            >
               <div className="flex items-center gap-3">
                 <FlowerCircle typeCode={typeCode} size={48} decorative />
-                <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <h3 className="flex items-center gap-1.5">
                     <span className="font-display text-[16px] font-bold">{flower.name}</span>
                     <TypeChip typeCode={typeCode} />
@@ -267,9 +295,10 @@ function CompatPreview({ data }: { data: ReportData }) {
                   {/* 라벨은 모두 같은 모습이다. 궁합에 좋고 나쁨의 색을 두지 않는다 */}
                   <p className="text-small text-primary-hover">{levelLabel}</p>
                 </div>
+                <ChevronRight />
               </div>
               <p className="text-chat">{line}</p>
-            </Card>
+            </ChatCtaLink>
           </li>
         ))}
       </ul>
@@ -360,20 +389,7 @@ function FinalCta() {
                   </span>
                   <span className="text-chat">{summary}</span>
                 </span>
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="shrink-0 text-text-sub"
-                >
-                  <path d="M9 5l7 7-7 7" />
-                </svg>
+                <ChevronRight />
               </ChatCtaLink>
             </li>
           );

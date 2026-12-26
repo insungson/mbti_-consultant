@@ -1,18 +1,12 @@
 import type { Metadata } from "next";
-import { AppHeader } from "@/components/AppHeader";
-import { ComingSoon } from "@/components/ComingSoon";
-import { TabBar } from "@/components/TabBar";
+import { ChatHub } from "@/components/chat/ChatHub";
+import { findResource, getHubCards } from "@/lib/chatDisplay";
 import { flowCopy } from "@/lib/content";
 
-// 자리 표시. 상담 화면과 API는 2단계(docs/plan/stage1_plan.md §0)
-export const metadata: Metadata = { title: flowCopy.nav.chat };
+// 상담 허브 (design_spec §5.7). 미리 만들어 두는 화면이고 API 없이 뜬다.
+// 카드의 추천 질문과 청소년상담 연락처는 여기(서버 컴포넌트)서 읽어 속성으로 내려 준다.
+export const metadata: Metadata = { title: flowCopy.nav.chat, description: flowCopy.landing.subline };
 
-export default function ChatPage() {
-  return (
-    <>
-      <AppHeader />
-      <ComingSoon title={flowCopy.nav.chat} />
-      <TabBar current="chat" />
-    </>
-  );
+export default function ChatHubPage() {
+  return <ChatHub cards={getHubCards()} youth={findResource(flowCopy.under14.resourceName) ?? null} />;
 }

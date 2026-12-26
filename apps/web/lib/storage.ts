@@ -217,6 +217,11 @@ export function removeRaw(key: StorageKey): void {
   remove(key);
 }
 
+/** 저장하지 못해 메모리에만 둔 값이 바뀌었을 때, 저장소를 보고 있는 화면을 다시 그리게 한다 */
+export function notifyStorageChange(): void {
+  notify();
+}
+
 /** 저장소가 바뀔 때마다 불린다(이 탭 · 다른 탭). 돌려준 함수로 해제한다 */
 export function subscribeStorage(onChange: () => void): () => void {
   window.addEventListener("storage", onChange);
