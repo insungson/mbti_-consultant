@@ -2,7 +2,7 @@ import Image from "next/image";
 import { AppHeader } from "@/components/AppHeader";
 import { ButtonLink } from "@/components/Button";
 import { TabBar } from "@/components/TabBar";
-import { actionHref, type CrisisResource } from "@/lib/chatSafety";
+import { actionHref, actionText, type CrisisResource } from "@/lib/chatSafety";
 import { characterSrc, flowCopy } from "@/lib/content";
 
 /**
@@ -14,7 +14,7 @@ export function Under14Screen({ youth }: { youth: CrisisResource | null }) {
   const { under14 } = flowCopy;
   const actions = (youth?.actions ?? []).flatMap((action) => {
     const href = actionHref(action);
-    return href ? [{ href, text: `${action.label} ${action.value}` }] : [];
+    return href && youth ? [{ href, text: actionText(youth, action) }] : [];
   });
   return (
     <>

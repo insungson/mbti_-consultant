@@ -27,7 +27,9 @@ export type ChatErrorKind =
   /** 너무 빨리 보냄 → 잠시 뒤 */
   | "burstLimit"
   /** 서비스 전체의 오늘 몫이 다 참 → retryAt 뒤 */
-  | "globalLimit";
+  | "globalLimit"
+  /** 보내기 전의 봇 확인을 마치지 못함 (거절 · 확인 서버에 닿지 못함 · 위젯을 불러오지 못함) → 다시 보내기 */
+  | "verification";
 
 export interface ChatErrorView {
   kind: ChatErrorKind;
@@ -51,5 +53,47 @@ export function chatErrorView(failure: ChatFailure): ChatErrorView {
     // device · ip · 모르는 값
     return { kind: "dailyLimit", canRetry: false, trackKind: "limit", ...retryAt };
   }
+  if (failure.code === "verification_failed" || failure.code === "verification_unavailable") {
+    return { kind: "verification", canRetry: true, trackKind: "provider" };
+  }
   return { kind: "provider", canRetry: true, trackKind: "provider" };
+}
+
+/** 오류 안내 문구 (data/flow-copy.json chatErrors) */
+export interface ChatErrorCopy {
+  provider: string;
+  tooLong: string;
+  dailyLimit: string;
+  burstLimit: string;
+  globalLimit: string;
+  globalLimitLater: string;
+  verification: string;
+}
+
+/**
+ * 다시 열리는 시각을 "오전 9시"처럼 적는다. 분이 0이 아니면 "오전 9:30". 읽을 수 없으면 null.
+ * timeZone 을 주지 않으면 기기의 시간대를 쓴다.
+ */
+export function formatRetryTime(retryAt: string | undefined, timeZone?: string): string | null {
+  if (retryAt === undefined) return null;
+  const date = new Date(retryAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const zone = timeZone !== undefined ? { timeZone } : {};
+  const minute = new Intl.DateTimeFormat("en-US", { minute: "numeric", ...zone }).format(date);
+  return new Intl.DateTimeFormat("ko-KR", {
+    hour: "numeric",
+    hour12: true,
+    ...(minute !== "0" && { minute: "2-digit" }),
+    ...zone,
+  }).format(date);
+}
+
+/** 화면에 보일 오류 안내 한 줄. maxChars 는 서버가 최대 길이를 알려 주지 않았을 때 쓴다 */
+export function chatErrorText(view: ChatErrorView, copy: ChatErrorCopy, maxChars: number, timeZone?: string): string {
+  if (view.kind === "tooLong") return copy.tooLong.replace("{max}", String(view.max ?? maxChars));
+  if (view.kind === "globalLimit") {
+    const time = formatRetryTime(view.retryAt, timeZone);
+    return time === null ? copy.globalLimitLater : copy.globalLimit.replace("{time}", time);
+  }
+  return copy[view.kind];
 }

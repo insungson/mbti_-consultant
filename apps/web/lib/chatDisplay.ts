@@ -9,6 +9,14 @@ import type { HubCard } from "./chatEntry";
 import type { HistoryLimits } from "./chatStorage";
 import type { CrisisResource, LocalSafety } from "./chatSafety";
 import { COUNSELORS, flowCopy, reportSections, type PersonaId } from "./content";
+import { TURNSTILE_TEST_SITE_KEY } from "./turnstile";
+
+/**
+ * 봇 확인(Turnstile) 사이트 키. 공개해도 되는 값이라 빌드할 때 환경변수로 넣는다.
+ * 없으면 Cloudflare 시험용 키(언제나 통과)를 쓴다 — 개발용이다. 운영 API 는 시험용 키를 받지 않으므로
+ * 실제 키 없이 올리면 상담이 열리지 않는다(막는 쪽으로 실패한다). 실제 키는 3단계에 넣는다.
+ */
+export const TURNSTILE_SITE_KEY: string = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || TURNSTILE_TEST_SITE_KEY;
 
 const personas = chatDisplayJson.personas as Record<PersonaId, { greeting: string; starterQuestions: string[] }>;
 

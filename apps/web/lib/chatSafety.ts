@@ -37,6 +37,28 @@ export function actionHref(action: ResourceAction): string | null {
   return `${action.type}:${action.value}`;
 }
 
+/**
+ * 연결 버튼에 적을 글: "전화 109" · "전화 1577-0199" · "112 경찰".
+ * 번호는 자원의 안내 글(contact)에 적힌 모양을 따른다(줄표 포함). 라벨에 이미 번호가 있으면 라벨만 쓴다.
+ */
+export function actionText(resource: Pick<CrisisResource, "contact">, action: ResourceAction): string {
+  if (/[0-9]/.test(action.label)) return action.label;
+  const written = (resource.contact.match(/[0-9][0-9-]*/g) ?? []).find(
+    (token) => token.replaceAll("-", "") === action.value,
+  );
+  return `${action.label} ${written ?? action.value}`;
+}
+
+/**
+ * 버튼으로는 전할 수 없는 안내가 연락처 글에 있으면 그 글을 돌려준다 (예: 카카오톡 채널 이름).
+ * 버튼이 이미 다 말한 경우(번호뿐이거나 라벨에 있는 말뿐)는 null.
+ */
+export function contactNote(resource: Pick<CrisisResource, "contact" | "actions">): string | null {
+  const labels = (resource.actions ?? []).map((action) => action.label).join(" ");
+  const words = resource.contact.match(/[가-힣A-Za-z]+/g) ?? [];
+  return words.some((word) => !labels.includes(word)) ? resource.contact : null;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

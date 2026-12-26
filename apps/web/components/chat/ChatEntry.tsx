@@ -1,26 +1,23 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/Button";
 import { Notice } from "@/components/Notice";
-import { entryStage, readEntryParams, type EntryStage } from "@/lib/chatEntry";
+import { entryStage, type EntryStage } from "@/lib/chatEntry";
 import type { CrisisResource } from "@/lib/chatSafety";
 import { saveConsent, type AgeGroup } from "@/lib/chatStorage";
-import { fill, flowCopy, getFlower, type Counselor } from "@/lib/content";
+import { flowCopy } from "@/lib/content";
 import { saveSelfSelected } from "@/lib/storage";
 import { track } from "@/lib/track";
 import { useChatConsent } from "@/lib/useChatConsent";
 import { useStoredResult } from "@/lib/useStoredResult";
+import { ChatRoom, type ChatRoomProps } from "./ChatRoom";
 import { EntryHeader } from "./EntryHeader";
 import { TypePickerDialog } from "./TypePickerDialog";
 import { Under14Screen } from "./Under14Screen";
 
-export interface ChatEntryProps {
-  counselor: Counselor;
-  /** 첫 말풍선 · 추천 질문 (data/chat-display.json, 서버 컴포넌트가 읽어 내려 준다) */
-  greeting: string;
-  starterQuestions: string[];
+/** 대화 화면에 넘길 것(내 유형은 기기에서 읽는다)과 진입 화면에 쓰는 것 */
+export interface ChatEntryProps extends Omit<ChatRoomProps, "typeCode"> {
   /** 만 14세 미만 화면의 청소년상담 */
   youth: CrisisResource | null;
   /** 직접 고른 유형을 저장할 때 적는 채점 규칙 버전 */
@@ -31,9 +28,10 @@ export interface ChatEntryProps {
  * 상담사 주소(/chat/[personaId])로 들어왔을 때의 흐름 (user_flow_spec §8 · §9):
  * 만 14세 미만 → 안내 화면 / 결과 없음 → 유형 게이트 / 확인 전 → 첫 진입 안내 / 그 뒤 → 대화.
  * 어느 단계에서도 주소가 바뀌지 않으므로, 유형을 고르거나 확인을 마치면 가려던 대화가 그대로 열린다.
- * 대화 전의 화면은 모두 API 없이 뜬다.
+ * 대화 전의 화면은 모두 API 없이 뜬다. 봇 확인 스크립트도 대화 화면에서 처음 글을 보낼 때에야 부른다.
  */
-export function ChatEntry({ counselor, greeting, starterQuestions, youth, scoringVersion }: ChatEntryProps) {
+export function ChatEntry({ youth, scoringVersion, ...room }: ChatEntryProps) {
+  const { counselor } = room;
   const { ready, result } = useStoredResult();
   const consent = useChatConsent();
   const stage = entryStage({
@@ -58,18 +56,11 @@ export function ChatEntry({ counselor, greeting, starterQuestions, youth, scorin
   if (stage === "under14") return <Under14Screen youth={youth} />;
   if (stage === "chat" && result) {
     return (
-      <>
-        <EntryHeader counselor={counselor} asTitle />
-        {/* 주소 뒤의 값은 브라우저에서만 읽는다. 화면 틀은 미리 만들어 둔 그대로 쓴다 */}
-        <Suspense fallback={<main className="flex-1" />}>
-          <ChatRoomPlaceholder
-            counselor={counselor}
-            greeting={greeting}
-            starterQuestions={starterQuestions}
-            typeCode={result.typeCode}
-          />
-        </Suspense>
-      </>
+      // 주소 뒤의 값(추천 질문 번호 · 상대 유형)은 브라우저에서만 읽는다. 화면 틀은 미리 만들어 둔 그대로 쓴다.
+      // 상담사가 바뀌면 대화방을 새로 만든다(대화 · 입력창 · 받던 답변이 넘어가지 않게)
+      <Suspense fallback={<EntryHeader counselor={counselor} asTitle />}>
+        <ChatRoom key={counselor.id} {...room} typeCode={result.typeCode} />
+      </Suspense>
     );
   }
   return (
@@ -154,42 +145,6 @@ function ConsentNotice() {
         <Button variant="secondary" size="inline" onClick={() => choose("under14")}>
           {chatNotice.minorButton}
         </Button>
-      </div>
-    </main>
-  );
-}
-
-/**
- * 대화 화면의 자리 표시. 대화 화면은 다음 항목(stage2_plan.md 2-6)에서 만든다.
- * 지금은 인사말과, 주소로 넘겨받은 추천 질문 · 상대 유형이 제대로 읽히는지만 보여 준다. API는 부르지 않는다.
- */
-function ChatRoomPlaceholder({
-  counselor,
-  greeting,
-  starterQuestions,
-  typeCode,
-}: Pick<ChatEntryProps, "counselor" | "greeting" | "starterQuestions"> & { typeCode: string }) {
-  const { starterIndex, partnerTypeCode } = readEntryParams(useSearchParams(), counselor.id, starterQuestions.length);
-  const { chat, placeholder } = flowCopy;
-  return (
-    <main className="flex flex-1 flex-col gap-3 px-gutter pt-4 pb-[max(22px,env(safe-area-inset-bottom))]">
-      {/* 인사말의 유형 자리는 꽃 이름으로 채운다(꽃 이름은 화면에만 쓴다) */}
-      <p className="max-w-[86%] self-start rounded-bubble bg-surface px-4 py-3 text-chat">
-        {fill(greeting, { nickname: getFlower(typeCode).name })}
-      </p>
-      {partnerTypeCode ? (
-        <p className="self-start rounded-pill bg-primary-tint px-3 py-1.5 text-small">
-          {fill(chat.partnerLabel, { typeCode: partnerTypeCode })}
-        </p>
-      ) : null}
-      {starterIndex !== null ? (
-        <p className="self-start rounded-[14px] bg-chip px-3 py-2 text-small leading-[1.45]">
-          {starterQuestions[starterIndex]}
-        </p>
-      ) : null}
-      <div className="mt-auto flex flex-col gap-0.5 rounded-card-small bg-primary-tint px-4 py-3 text-center">
-        <p>{placeholder.title}</p>
-        <p className="text-small text-text-sub">{placeholder.body}</p>
       </div>
     </main>
   );

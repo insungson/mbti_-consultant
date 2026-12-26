@@ -37,6 +37,20 @@
   }
 }
 
+/* 답변을 기다리는 점 세 개 (대화 화면) */
+@keyframes chat-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
 /* 움직임 줄이기 설정이면 애니메이션 · 전환을 멈춘다 (design_spec §5.3) */
 @media (prefers-reduced-motion: reduce) {
   *,

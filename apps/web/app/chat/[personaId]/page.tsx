@@ -2,14 +2,23 @@ import scoringJson from "@data/scoring.json";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChatEntry } from "@/components/chat/ChatEntry";
-import { findResource, getPersonaDisplay } from "@/lib/chatDisplay";
+import {
+  CHAT_DISCLAIMER,
+  CHAT_LIMITS,
+  CRISIS_RESOURCES,
+  LOCAL_SAFETY,
+  TURNSTILE_SITE_KEY,
+  findResource,
+  getPersonaDisplay,
+} from "@/lib/chatDisplay";
 import { PERSONA_IDS, isPersonaId } from "@/lib/chatStorage";
 import { flowCopy } from "@/lib/content";
 import { counselorOf } from "@/lib/reportSections";
 
 // 상담사와의 대화 (user_flow_spec §8 ~ §10). 상담사 셋을 미리 만들어 둔다.
 // 주소 뒤의 값(?starter= · ?partner=)과 기기에 저장된 값은 브라우저에서 읽는다 — 화면 자체는 누구에게나 같다.
-// 인사말 · 추천 질문 · 청소년상담 연락처는 여기(서버 컴포넌트)서 읽어 속성으로 내려 준다.
+// 인사말 · 추천 질문 · 면책 · 상담 자원 · 위기 키워드 · 길이 제한은 여기(서버 컴포넌트)서 읽어 속성으로 내려 준다.
+// 상담 자원과 위기 키워드가 화면과 함께 와 있으므로, 서버에 닿지 못해도 위기 안내 카드와 [도움받을 곳]은 뜬다.
 export function generateStaticParams() {
   return PERSONA_IDS.map((personaId) => ({ personaId }));
 }
@@ -32,6 +41,11 @@ export default async function ChatPersonaPage({ params }: PageProps<"/chat/[pers
       counselor={counselorOf(personaId)}
       greeting={greeting}
       starterQuestions={starterQuestions}
+      disclaimer={CHAT_DISCLAIMER}
+      resources={CRISIS_RESOURCES}
+      crisisKeywords={[...LOCAL_SAFETY.keywords]}
+      limits={CHAT_LIMITS}
+      siteKey={TURNSTILE_SITE_KEY}
       youth={findResource(flowCopy.under14.resourceName) ?? null}
       scoringVersion={scoringJson._meta.version}
     />
