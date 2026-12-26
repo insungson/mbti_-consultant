@@ -104,7 +104,10 @@ export function createApp(deps: AppDeps, extend?: (v1: V1App) => void): OpenAPIH
   app.use(async (c, next) => {
     await next();
     // 답은 사람마다 · 때마다 다르다. 중간에서 저장하지 않게 한다.
-    c.header("Cache-Control", "no-store");
+    // 스트림은 중간에서 바꾸지도(압축하지도) 않게 한다: 압축하는 프록시는 조각을 모았다가 한꺼번에 내보낸다
+    // (2-7 실측: Next 개발 서버를 거치면 gzip 으로 묶여 답변이 끝난 뒤에야 왔다).
+    const streaming = c.res.headers.get("Content-Type")?.startsWith("text/event-stream") ?? false;
+    c.header("Cache-Control", streaming ? "no-store, no-transform" : "no-store");
     c.header("X-Content-Type-Options", "nosniff");
   });
   app.use(

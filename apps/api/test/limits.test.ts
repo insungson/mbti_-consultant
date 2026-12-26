@@ -275,6 +275,8 @@ describe("위기 안내는 한도보다 먼저다", () => {
     const res = await chat(authHeaders(), CRISIS);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/event-stream");
+    // 고정 안내의 스트림도 중간에서 묶이지 않게 한다
+    expect(res.headers.get("cache-control")).toBe("no-store, no-transform");
     const { events, text, last } = await finish(res);
     expect(events.map((e) => e.event)).toEqual(["delta", "done"]);
     expect(text).toContain("109");

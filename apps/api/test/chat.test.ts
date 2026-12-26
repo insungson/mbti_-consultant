@@ -64,7 +64,8 @@ describe("정상 답변", () => {
     const res = await request("/chat", chatInit(base));
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/event-stream");
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    // 저장하지 않고, 중간에서 압축하지도 않게 한다(압축하면 조각이 모였다가 한꺼번에 간다)
+    expect(res.headers.get("cache-control")).toBe("no-store, no-transform");
 
     const { events, text, last } = await readEvents(res);
     expect(text).toBe("그랬군요. 많이 고민되셨겠어요.");

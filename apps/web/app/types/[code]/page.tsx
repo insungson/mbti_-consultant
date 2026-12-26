@@ -8,6 +8,10 @@ import { REPORT_TYPE_CODES, getReport } from "@/lib/report";
 
 // 공개 유형 페이지: 공유 링크의 목적지이자 둘러보기 화면 (user_flow_spec §7.4). 16유형을 미리 만들어 둔다.
 // 내 결과와 같은 리포트를 쓰고, 위쪽 배너가 있고 성향 스펙트럼이 없다.
+// 이 화면은 통째로 주소의 값(유형 코드)에 달려 있어, 링크끼리 나눠 쓸 화면 틀이 없다.
+// 그래서 "이동이 바로 그려지는지" 검사에서 뺀다(개발 서버의 안내만 끈다). 화면은 그대로 미리 만들어진다.
+export const instant = false;
+
 export function generateStaticParams() {
   return REPORT_TYPE_CODES.map((code) => ({ code }));
 }

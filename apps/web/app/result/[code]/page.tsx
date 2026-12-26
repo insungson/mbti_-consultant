@@ -9,6 +9,10 @@ import { REPORT_TYPE_CODES, getReport } from "@/lib/report";
 // 같은 내용의 공개 페이지(/types/[code])가 있으므로 검색에는 올리지 않는다.
 export const metadata: Metadata = { title: flowCopy.nav.result, robots: { index: false } };
 
+// 이 화면은 통째로 주소의 값(유형 코드)에 달려 있어, 링크끼리 나눠 쓸 화면 틀이 없다.
+// 그래서 "이동이 바로 그려지는지" 검사에서 뺀다(개발 서버의 안내만 끈다). 화면은 그대로 미리 만들어진다.
+export const instant = false;
+
 export function generateStaticParams() {
   return REPORT_TYPE_CODES.map((code) => ({ code }));
 }
