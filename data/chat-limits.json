@@ -1,9 +1,11 @@
 {
   "_meta": {
-    "version": "0.1.0",
+    "version": "0.2.0",
     "updatedAt": "2026-12-26",
-    "description": "상담 대화의 길이 · 이력 제한. API 서버와 웹이 같이 읽는다(화면의 \"{max}자까지\"와 서버의 제한이 어긋나지 않게).",
-    "note": "사용 한도(기기 · IP · 분당 · 전체 상한)는 2-3에서 더한다. 글자 수는 자바스크립트 문자열 길이(UTF-16 단위)로 센다."
+    "description": "상담 대화의 길이 · 이력 제한과 사용 한도. API 서버와 웹이 같이 읽는다(화면의 \"{max}자까지\"와 서버의 제한이 어긋나지 않게).",
+    "note": "글자 수는 자바스크립트 문자열 길이(UTF-16 단위)로 센다. 기기 · IP 한도는 한국 시간 자정에, 전체 상한은 UTC 자정(한국 시간 오전 9시, Cloudflare 무료 한도가 다시 차는 시각)에 0이 된다.",
+    "costPolicy": "2026-12-26 사용자 결정: 무료 한도 안에서 시작한다. usage.globalPerDay 170 은 Cloudflare Workers AI 무료 한도(하루 10,000뉴런)를 길게 이어진 대화 한 건 약 58뉴런으로 나눈 값이다(docs/plan/stage2_plan.md 2-2 실측). 유료(Workers Paid)로 바꾸면 이 숫자만 비용에 맞춰 올린다.",
+    "changes": "0.2.0 (2026-12-26): 사용 한도(usage) · 세션(session) 추가. 0.1.0: 길이 · 이력."
   },
   "message": {
     "maxChars": 500
@@ -11,5 +13,15 @@
   "history": {
     "maxMessages": 12,
     "maxCharsPerMessage": 2000
+  },
+  "usage": {
+    "perDevicePerDay": 30,
+    "perIpPerDay": 100,
+    "perDevicePerMinute": 6,
+    "globalPerDay": 170
+  },
+  "session": {
+    "ttlSeconds": 3600,
+    "issuePerIpPerMinute": 10
   }
 }

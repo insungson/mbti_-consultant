@@ -22,6 +22,8 @@ export interface LogFields {
   providerFailure?: string;
   /** 제공자가 준 HTTP 상태 (providerFailure 가 http 일 때) */
   providerStatus?: number;
+  /** 한도에 걸렸을 때 어느 한도인지 (device · ip · global · burst) */
+  limitScope?: string;
 }
 
 export interface RequestLog extends LogFields {
@@ -47,6 +49,7 @@ const TEXT_KEYS = [
   "promptVersion",
   "finishReason",
   "providerFailure",
+  "limitScope",
 ] as const;
 const NUMBER_KEYS = ["status", "durationMs", "inputTokens", "outputTokens", "providerStatus"] as const;
 

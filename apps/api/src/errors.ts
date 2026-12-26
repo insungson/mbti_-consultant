@@ -11,6 +11,10 @@ export const ERRORS = {
   method_not_allowed: { status: 405, message: "이 주소에서 쓸 수 없는 메서드입니다." },
   message_too_long: { status: 400, message: "메시지가 너무 깁니다." },
   provider_unavailable: { status: 503, message: "지금 상담 모델에 연결하지 못했습니다." },
+  session_required: { status: 401, message: "세션 토큰이 없거나 만료됐습니다. POST /session 으로 다시 받으세요." },
+  verification_failed: { status: 403, message: "봇 확인을 통과하지 못했습니다." },
+  verification_unavailable: { status: 503, message: "지금 봇 확인을 할 수 없습니다." },
+  rate_limited: { status: 429, message: "사용 한도를 넘었습니다." },
   internal: { status: 500, message: "서버에서 처리하지 못했습니다." },
 } as const satisfies Record<string, { status: ContentfulStatusCode; message: string }>;
 
@@ -34,12 +38,21 @@ export const ErrorSchema = z
         .int()
         .optional()
         .openapi({ example: 500, description: "message_too_long 일 때: 보낼 수 있는 최대 글자 수" }),
+      scope: z.string().optional().openapi({
+        example: "device",
+        description:
+          "rate_limited 일 때: 어느 한도인지. device 기기당 하루 · ip 같은 회선 하루 · global 서비스 전체 하루 · burst 짧은 시간에 너무 자주",
+      }),
+      retryAt: z.iso
+        .datetime()
+        .optional()
+        .openapi({ example: "2026-12-26T15:00:00.000Z", description: "rate_limited 일 때: 다시 쓸 수 있는 시각 (ISO 8601, UTC)" }),
     }),
   })
   .openapi("Error");
 
 export type ErrorBody = z.infer<typeof ErrorSchema>;
-export type ErrorExtra = { max?: number };
+export type ErrorExtra = { max?: number; scope?: string; retryAt?: string };
 
 /** 정해진 코드로 끝내는 오류. 그 밖의 예외는 모두 internal 이 된다 */
 export class ApiError extends Error {
@@ -48,7 +61,7 @@ export class ApiError extends Error {
   constructor(
     readonly code: ErrorCode,
     message: string = ERRORS[code].message,
-    /** 코드에 딸린 값 (message_too_long 의 max) */
+    /** 코드에 딸린 값 (message_too_long 의 max, rate_limited 의 scope · retryAt) */
     readonly extra: ErrorExtra = {},
   ) {
     super(message);

@@ -8,6 +8,9 @@ import { getPromptVersion, listRequiredEnv, prepareAdvice, streamAdvice } from "
 import { parseSSE } from "@repo/core/sse";
 import { API_BASE, createApp } from "../src/app";
 import { ConfigError, loadConfig } from "../src/config";
+import { chatLimits } from "../src/limits";
+import { createSessionSigner } from "../src/session";
+import { createUsageLimiter } from "../src/usage";
 
 // 백만 토큰당 뉴런 (입력, 출력) — scripts/summarize_eval_calls.py 와 같은 값
 const NEURONS_PER_M = { input: 9_091, output: 27_273 };
@@ -21,13 +24,27 @@ try {
   process.exit(1);
 }
 
+// 봇 확인과 사용 한도는 이 확인의 대상이 아니다: 세션 토큰은 바로 만들고, 카운터는 메모리에만 두며 넉넉히 잡는다
 const logLines: string[] = [];
+const now = () => new Date();
+const secret = crypto.randomUUID() + crypto.randomUUID();
+const sessions = createSessionSigner({ secret, ttlSeconds: chatLimits.session.ttlSeconds, now });
 const app = createApp({
   promptVersion: await getPromptVersion(),
   advice: { prepare: prepareAdvice, stream: streamAdvice },
+  sessions,
+  verifyTurnstile: async () => "ok",
+  usage: createUsageLimiter({
+    path: ":memory:",
+    secret,
+    limits: { perDevicePerDay: 100, perIpPerDay: 100, perDevicePerMinute: 100, globalPerDay: 100 },
+    now,
+  }),
+  issueLimit: () => ({ ok: true }),
   log: (line) => logLines.push(line),
 });
 const DEVICE = crypto.randomUUID();
+const SESSION_TOKEN = sessions.issue(DEVICE).token;
 
 interface Turn {
   role: "user" | "assistant";
@@ -44,7 +61,7 @@ async function call(label: string, body: { personaId: string; typeCode: string; 
   const started = performance.now();
   const res = await app.request(`http://local${API_BASE}/chat`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Device-Id": DEVICE },
+    headers: { "Content-Type": "application/json", "X-Device-Id": DEVICE, "X-Session-Token": SESSION_TOKEN },
     body: JSON.stringify(body),
   });
   console.log(`\n── ${label} · 이력 ${body.history?.length ?? 0}개`);

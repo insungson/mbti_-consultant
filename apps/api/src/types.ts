@@ -2,6 +2,10 @@ import type { LogFields } from "./log";
 
 /** 요청 하나가 들고 다니는 값 */
 export type AppEnv = {
+  Bindings: {
+    /** 연결한 쪽의 주소. 서버(Bun.serve)가 넣어 준다 */
+    ip?: string;
+  };
   Variables: {
     requestId: string;
     /** requireDevice 를 지난 경로에서만 있다 */

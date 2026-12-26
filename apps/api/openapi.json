@@ -135,7 +135,7 @@
               "code": {
                 "type": "string",
                 "example": "invalid_request",
-                "description": "오류 종류. 값은 늘어날 수 있으므로 모르는 값은 internal 처럼 다룬다. 지금 쓰는 값: invalid_request, not_found, method_not_allowed, message_too_long, provider_unavailable, internal"
+                "description": "오류 종류. 값은 늘어날 수 있으므로 모르는 값은 internal 처럼 다룬다. 지금 쓰는 값: invalid_request, not_found, method_not_allowed, message_too_long, provider_unavailable, session_required, verification_failed, verification_unavailable, rate_limited, internal"
               },
               "message": {
                 "type": "string",
@@ -146,6 +146,17 @@
                 "type": "integer",
                 "example": 500,
                 "description": "message_too_long 일 때: 보낼 수 있는 최대 글자 수"
+              },
+              "scope": {
+                "type": "string",
+                "example": "device",
+                "description": "rate_limited 일 때: 어느 한도인지. device 기기당 하루 · ip 같은 회선 하루 · global 서비스 전체 하루 · burst 짧은 시간에 너무 자주"
+              },
+              "retryAt": {
+                "type": "string",
+                "format": "date-time",
+                "example": "2026-12-26T15:00:00.000Z",
+                "description": "rate_limited 일 때: 다시 쓸 수 있는 시각 (ISO 8601, UTC)"
               }
             },
             "required": [
@@ -197,7 +208,7 @@
               "code": {
                 "type": "string",
                 "example": "invalid_request",
-                "description": "오류 종류. 값은 늘어날 수 있으므로 모르는 값은 internal 처럼 다룬다. 지금 쓰는 값: invalid_request, not_found, method_not_allowed, message_too_long, provider_unavailable, internal"
+                "description": "오류 종류. 값은 늘어날 수 있으므로 모르는 값은 internal 처럼 다룬다. 지금 쓰는 값: invalid_request, not_found, method_not_allowed, message_too_long, provider_unavailable, session_required, verification_failed, verification_unavailable, rate_limited, internal"
               },
               "message": {
                 "type": "string",
@@ -208,6 +219,17 @@
                 "type": "integer",
                 "example": 500,
                 "description": "message_too_long 일 때: 보낼 수 있는 최대 글자 수"
+              },
+              "scope": {
+                "type": "string",
+                "example": "device",
+                "description": "rate_limited 일 때: 어느 한도인지. device 기기당 하루 · ip 같은 회선 하루 · global 서비스 전체 하루 · burst 짧은 시간에 너무 자주"
+              },
+              "retryAt": {
+                "type": "string",
+                "format": "date-time",
+                "example": "2026-12-26T15:00:00.000Z",
+                "description": "rate_limited 일 때: 다시 쓸 수 있는 시각 (ISO 8601, UTC)"
               }
             },
             "required": [
@@ -218,6 +240,39 @@
         },
         "required": [
           "error"
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "sessionToken": {
+            "type": "string",
+            "description": "POST /chat 의 X-Session-Token 으로 보낸다. 받은 기기 id 로만 쓸 수 있다"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-26T04:00:00.000Z",
+            "description": "만료 시각 (ISO 8601, UTC)"
+          }
+        },
+        "required": [
+          "sessionToken",
+          "expiresAt"
+        ]
+      },
+      "SessionRequest": {
+        "type": "object",
+        "properties": {
+          "turnstileToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "웹의 Turnstile 위젯이 준 토큰 (한 번만 쓸 수 있다)"
+          }
+        },
+        "required": [
+          "turnstileToken"
         ]
       },
       "ChatRequest": {
@@ -323,11 +378,106 @@
         }
       }
     },
+    "/session": {
+      "post": {
+        "operationId": "postSession",
+        "summary": "봇 확인을 통과하고 세션 토큰을 받는다",
+        "description": "대화를 시작할 때, 그리고 POST /chat 이 session_required(401)를 줄 때 부른다. 앱의 무결성 토큰은 나중에 이 요청에 칸을 더해 받는다.",
+        "tags": [
+          "session"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "기기마다 한 번 만든 익명 UUID"
+            },
+            "required": true,
+            "description": "기기마다 한 번 만든 익명 UUID",
+            "name": "x-device-id",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "세션 토큰",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "입력이 틀림 (invalid_request)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "봇 확인을 통과하지 못함 (verification_failed). 위젯을 다시 돌려 새 토큰으로 보낸다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "너무 자주 부름 (rate_limited, scope burst)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "서버 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "지금 봇 확인을 할 수 없음 (verification_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/chat": {
       "post": {
         "operationId": "postChat",
         "summary": "상담 답변을 스트리밍으로 받는다",
-        "description": "응답은 SSE(text/event-stream)다. 이벤트는 세 가지다.\n- `delta` (ChatDeltaEvent): 글자 조각. 여러 번 온다\n- `done` (ChatDoneEvent): 정상으로 끝남. 한 번\n- `error` (ChatErrorEvent): 받다가 끊김. 받은 글자는 버리고 다시 보내게 한다. 위기였다면 safety 가 같이 온다\n\n`done` 이나 `error` 없이 연결이 닫히면 끊긴 것으로 본다. 스트림을 열기 전의 오류(입력 · 제공자 연결 실패)는 JSON 오류로 온다. 위기 메시지는 제공자가 실패해도 고정 안내가 답으로 온다(providerId fallback).",
+        "description": "응답은 SSE(text/event-stream)다. 이벤트는 세 가지다.\n- `delta` (ChatDeltaEvent): 글자 조각. 여러 번 온다\n- `done` (ChatDoneEvent): 정상으로 끝남. 한 번\n- `error` (ChatErrorEvent): 받다가 끊김. 받은 글자는 버리고 다시 보내게 한다. 위기였다면 safety 가 같이 온다\n\n`done` 이나 `error` 없이 연결이 닫히면 끊긴 것으로 본다. 스트림을 열기 전의 오류(입력 · 제공자 연결 실패)는 JSON 오류로 온다. 위기 메시지는 제공자가 실패해도, 사용 한도를 넘었어도 고정 안내가 답으로 온다(providerId fallback).",
         "tags": [
           "chat"
         ],
@@ -342,6 +492,16 @@
             "required": true,
             "description": "기기마다 한 번 만든 익명 UUID",
             "name": "x-device-id",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "POST /session 에서 받은 토큰"
+            },
+            "required": true,
+            "description": "POST /session 에서 받은 토큰",
+            "name": "x-session-token",
             "in": "header"
           }
         ],
@@ -369,6 +529,26 @@
           },
           "400": {
             "description": "입력이 틀림 (invalid_request · message_too_long)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "세션 토큰이 없거나 만료됨 (session_required). POST /session 으로 다시 받아 한 번 더 보낸다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "사용 한도를 넘음 (rate_limited). scope 와 retryAt 이 같이 온다. 위기 메시지에는 이 오류 대신 고정 안내가 온다",
             "content": {
               "application/json": {
                 "schema": {

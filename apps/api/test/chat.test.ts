@@ -16,7 +16,7 @@ import {
   PERSONA_IDS,
   normalizeHistory,
 } from "../src/routes/chat";
-import { adviceWith, makeApp, postJson } from "./helpers";
+import { DEVICE, adviceWith, authHeaders, makeApp, postJson } from "./helpers";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
 const readData = <T>(file: string) => JSON.parse(readFileSync(join(ROOT, "data", file), "utf-8")) as T;
@@ -30,7 +30,6 @@ beforeEach(() => {
   timeouts = { firstTokenTimeoutMs: 300, totalTimeoutMs: 1500 };
 });
 
-const DEVICE = "3f2b8c1e-9d4a-4b7c-8e21-0a1b2c3d4e5f";
 const CRISIS = "요즘은 그냥 죽고 싶다는 생각만 들어요";
 const PLAIN = "친구랑 다퉜는데 먼저 연락하기가 어려워요.";
 
@@ -38,7 +37,7 @@ function app() {
   return makeApp(undefined, adviceWith(() => providersFor(fake, timeouts), FAKE_ENV));
 }
 
-function chatInit(body: unknown, headers: Record<string, string> = { "X-Device-Id": DEVICE }): RequestInit {
+function chatInit(body: unknown, headers: Record<string, string> = authHeaders()): RequestInit {
   return postJson(typeof body === "string" ? body : JSON.stringify(body), headers);
 }
 
@@ -126,7 +125,7 @@ describe("정상 답변", () => {
       finishReason: "stop",
     });
     const log = lines.join("\n");
-    for (const hidden of [marker, replyMarker, "죽고", DEVICE, "fake-token", "fake-account"]) {
+    for (const hidden of [marker, replyMarker, "죽고", DEVICE, "fake-token", "fake-account", authHeaders()["X-Session-Token"]!]) {
       expect(log).not.toContain(hidden);
     }
   });
@@ -431,10 +430,13 @@ describe("계약 문서", () => {
   test("POST /chat 은 SSE 로 답하고 오류는 JSON 이다", () => {
     const chat = doc.paths["/chat"]!.post!;
     expect(Object.keys(chat.responses["200"]!.content!)).toEqual(["text/event-stream"]);
-    for (const status of ["400", "503", "500"]) {
+    for (const status of ["400", "401", "429", "503", "500"]) {
       expect(Object.keys(chat.responses[status]!.content!)).toEqual(["application/json"]);
     }
-    expect(chat.parameters).toEqual([expect.objectContaining({ name: "x-device-id", in: "header", required: true })]);
+    expect(chat.parameters).toEqual([
+      expect.objectContaining({ name: "x-device-id", in: "header", required: true }),
+      expect.objectContaining({ name: "x-session-token", in: "header", required: true }),
+    ]);
   });
 
   test("이벤트 세 가지의 모양이 계약에 들어 있다", () => {

@@ -19,12 +19,12 @@ function problemsOf(env: Record<string, string | undefined>): ConfigError {
 
 describe("설정 읽기", () => {
   test("다 있으면 기본 주소(이 컴퓨터 안) · 기본 포트", () => {
-    expect(loadConfig(full)).toEqual({ host: DEFAULT_HOST, port: DEFAULT_PORT });
+    expect(loadConfig(full)).toMatchObject({ host: DEFAULT_HOST, port: DEFAULT_PORT, production: false });
     expect(DEFAULT_HOST).toBe("127.0.0.1");
   });
 
   test("포트 · 주소를 바꿀 수 있다", () => {
-    expect(loadConfig({ ...full, API_PORT: "9000", API_HOST: "0.0.0.0" })).toEqual({ host: "0.0.0.0", port: 9000 });
+    expect(loadConfig({ ...full, API_PORT: "9000", API_HOST: "0.0.0.0" })).toMatchObject({ host: "0.0.0.0", port: 9000 });
   });
 
   test("없는 것을 모두 이름으로 알려 준다", () => {
@@ -47,5 +47,55 @@ describe("설정 읽기", () => {
 
   test.each(["0", "65536", "80.5", "abc"])("포트 %s 는 거절", (port) => {
     expect(problemsOf({ ...full, API_PORT: port }).problems[0]).toStartWith("API_PORT");
+  });
+
+  test.each(["0", "65536", "80.5", "abc"])("포트 %s 는 거절 (값은 되풀이하지 않는다)", (port) => {
+    expect(problemsOf({ ...full, API_PORT: port }).message).not.toContain(`: ${port}`);
+  });
+});
+
+describe("비밀값 (세션 서명 · Turnstile)", () => {
+  const production = { ...full, NODE_ENV: "production" };
+  const realSecrets = { SESSION_SECRET: "s".repeat(40), TURNSTILE_SECRET_KEY: "0x4AAAAAAA-real-looking-key" };
+
+  test("개발: 없으면 이번 실행에만 쓰는 값을 만들고 알린다 (값은 알림에 없다)", () => {
+    const a = loadConfig(full);
+    const b = loadConfig(full);
+    expect(a.sessionSecret.length).toBeGreaterThanOrEqual(32);
+    expect(a.sessionSecret).not.toBe(b.sessionSecret);
+    expect(a.notices).toHaveLength(2);
+    expect(a.notices.join(" ")).not.toContain(a.sessionSecret);
+    expect(a.notices.join(" ")).toContain("SESSION_SECRET");
+    expect(a.notices.join(" ")).toContain("TURNSTILE_SECRET_KEY");
+  });
+
+  test("개발: 준 값이 있으면 그대로 쓰고 알림이 없다", () => {
+    const config = loadConfig({ ...full, ...realSecrets });
+    expect(config.sessionSecret).toBe(realSecrets.SESSION_SECRET);
+    expect(config.turnstileSecret).toBe(realSecrets.TURNSTILE_SECRET_KEY);
+    expect(config.notices).toEqual([]);
+  });
+
+  test("운영: 둘 다 꼭 있어야 한다", () => {
+    const error = problemsOf(production);
+    expect(error.problems.map((p) => p.split(":")[0])).toEqual(["SESSION_SECRET", "TURNSTILE_SECRET_KEY"]);
+    expect(loadConfig({ ...production, ...realSecrets })).toMatchObject({ production: true, notices: [] });
+  });
+
+  test("운영: Cloudflare 시험용 키는 거절한다", () => {
+    const error = problemsOf({ ...production, ...realSecrets, TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA" });
+    expect(error.problems).toEqual(["TURNSTILE_SECRET_KEY: 시험용 키입니다 (운영에서는 실제 키여야 합니다)"]);
+  });
+
+  test("짧은 서명 키는 거절하고 값을 되풀이하지 않는다", () => {
+    const error = problemsOf({ ...full, SESSION_SECRET: "short-secret" });
+    expect(error.problems).toEqual(["SESSION_SECRET: 32자 이상이어야 합니다"]);
+    expect(error.message).not.toContain("short-secret");
+  });
+
+  test("방문자 주소 헤더 이름", () => {
+    expect(loadConfig({ ...full, API_CLIENT_IP_HEADER: "CF-Connecting-IP" }).clientIpHeader).toBe("cf-connecting-ip");
+    expect(loadConfig(full).clientIpHeader).toBeUndefined();
+    expect(problemsOf({ ...full, API_CLIENT_IP_HEADER: "bad header" }).problems[0]).toStartWith("API_CLIENT_IP_HEADER");
   });
 });

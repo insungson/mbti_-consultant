@@ -10,6 +10,10 @@ import { requestId } from "./middleware/requestId";
 import { requestLog } from "./middleware/requestLog";
 import { registerChat, type AdviceService } from "./routes/chat";
 import { healthRoute } from "./routes/health";
+import { registerSession } from "./routes/session";
+import type { SessionSigner } from "./session";
+import type { TurnstileVerifier } from "./turnstile";
+import type { UsageLimiter } from "./usage";
 import type { AppEnv } from "./types";
 
 export const API_BASE = "/api/v1";
@@ -19,6 +23,16 @@ export interface AppDeps {
   promptVersion: string;
   /** 프롬프트 조립 · 제공자 호출 (@repo/core/chatbot) */
   advice: AdviceService;
+  /** 세션 토큰 만들기 · 확인 */
+  sessions: SessionSigner;
+  /** 봇 확인 (Turnstile) */
+  verifyTurnstile: TurnstileVerifier;
+  /** 사용 한도 카운터 */
+  usage: UsageLimiter;
+  /** 세션 발급을 너무 자주 부르는지 (회선마다) */
+  issueLimit: (ip: string) => { ok: true } | { ok: false; retryAt: Date };
+  /** 방문자 주소가 실려 오는 헤더 (Tunnel 뒤에서: cf-connecting-ip). 없으면 연결한 쪽 주소를 쓴다 */
+  clientIpHeader?: string;
   log: LogSink;
   now?: () => Date;
 }
@@ -26,27 +40,36 @@ export interface AppDeps {
 export type V1App = OpenAPIHono<AppEnv>;
 
 /** 계약에 들어가는 경로를 등록한다 */
-function registerRoutes(v1: V1App, deps: Required<AppDeps>): void {
+type FullDeps = AppDeps & { now: () => Date };
+
+function registerRoutes(v1: V1App, deps: FullDeps): void {
   v1.openapi(healthRoute, (c) =>
     c.json(
       { status: "ok", promptVersion: deps.promptVersion, time: deps.now().toISOString() },
       200,
     ),
   );
-  registerChat(v1, deps.advice);
+  registerSession(v1, deps);
+  registerChat(v1, deps);
 }
 
 /** 계약 문서(OpenAPI)를 코드에서 만든다. apps/api/openapi.json 과 같아야 한다(테스트) */
 export function buildOpenApiDocument(): Record<string, unknown> {
   const v1 = newV1();
   // 문서를 만들 때는 경로만 등록하고 부르지 않는다
-  const unused: AdviceService = {
-    prepare: () => Promise.reject(new Error("계약 문서용")),
-    stream: () => {
-      throw new Error("계약 문서용");
-    },
+  const unused = (): never => {
+    throw new Error("계약 문서용");
   };
-  registerRoutes(v1, { promptVersion: "", advice: unused, log: () => {}, now: () => new Date(0) });
+  registerRoutes(v1, {
+    promptVersion: "",
+    advice: { prepare: () => Promise.reject(new Error("계약 문서용")), stream: unused },
+    sessions: { issue: unused, verify: unused },
+    verifyTurnstile: unused,
+    usage: { take: unused, close: () => {} },
+    issueLimit: unused,
+    log: () => {},
+    now: () => new Date(0),
+  });
   return v1.getOpenAPIDocument({
     openapi: "3.0.3",
     info: {
@@ -73,7 +96,7 @@ function newV1(): V1App {
  * @param extend 테스트에서 경로를 더할 때만 쓴다(계약에는 들어가지 않는다)
  */
 export function createApp(deps: AppDeps, extend?: (v1: V1App) => void): OpenAPIHono<AppEnv> {
-  const full: Required<AppDeps> = { now: () => new Date(), ...deps };
+  const full: FullDeps = { now: () => new Date(), ...deps };
   const app = new OpenAPIHono<AppEnv>();
 
   app.use(requestId);
