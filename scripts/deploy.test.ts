@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const DEPLOY = join(import.meta.dir, "..", "deploy");
-const ENTRY_SCRIPTS = ["events.sh", "host-check.sh", "release.sh", "restart.sh", "rollback.sh", "setup.sh", "status.sh", "usage.sh"];
+const ENTRY_SCRIPTS = ["events.sh", "host-check.sh", "release.sh", "restart.sh", "rollback.sh", "setup.sh", "status.sh", "tunnel-config.sh", "usage.sh"];
 const BASH_SCRIPTS = ["config.sh", "lib.sh", ...ENTRY_SCRIPTS];
 const SERVICE_SCRIPTS = readdirSync(join(DEPLOY, "bin")).filter((name) => name.endsWith(".sh"));
 const ENV_EXAMPLES = ["production.env.example", "build.env.example"];
@@ -54,5 +54,45 @@ describe("deploy 스크립트", () => {
     const script = readFileSync(join(DEPLOY, "bin", "run-web.sh"), "utf8");
     expect(script).toContain("next start -H 127.0.0.1");
     expect(script).not.toContain("PTYPE_ENV_FILE");
+  });
+
+  // Tunnel 설정: 포트는 config.sh 한 곳에서 오고, /api/ 가 웹보다 먼저이며, 끝은 404 다 (stage3_plan.md §3.2)
+  describe("tunnel-config.sh", () => {
+    const run = (...args: string[]) => {
+      const env = { ...process.env, PTYPE_CONFIG_LOCAL: "" };
+      const result = Bun.spawnSync([join(DEPLOY, "tunnel-config.sh"), ...args], { stdout: "pipe", stderr: "pipe", env });
+      return { code: result.exitCode, out: result.stdout.toString(), err: result.stderr.toString() };
+    };
+    const configValue = (name: string) => new RegExp(`\\$\\{${name}:=([0-9]+)\\}`).exec(readFileSync(join(DEPLOY, "config.sh"), "utf8"))?.[1];
+
+    test("경로 규칙을 config.sh 의 포트로 채운다", () => {
+      const { code, out } = run("ptype", "Example.COM");
+      expect(code).toBe(0);
+      const rules = out.split("\n").filter((line) => /^\s+(- )?(hostname|path|service):/.test(line)).map((line) => line.trim().replace(/^- /, ""));
+      expect(rules).toEqual([
+        "hostname: example.com",
+        "path: ^/api/",
+        `service: http://127.0.0.1:${configValue("PTYPE_API_PORT")}`,
+        "hostname: example.com",
+        `service: http://127.0.0.1:${configValue("PTYPE_WEB_PORT")}`,
+        "service: http_status:404",
+      ]);
+      expect(out).toContain("tunnel: ptype\ncredentials-file: /etc/cloudflared/ptype.json\n");
+      expect(configValue("PTYPE_API_PORT")).not.toBe(configValue("PTYPE_WEB_PORT"));
+    });
+
+    test.each([
+      [["ptype"]],
+      [["ptype", "https://example.com"]],
+      [["ptype", "example.com:443"]],
+      [["ptype", "example.com/path"]],
+      [["bad name", "example.com"]],
+      [["ptype", "example.com", "relative.json"]],
+      [["ptype", "example.com", join(DEPLOY, "credentials.json")]],
+    ])("틀린 입력 %j 은 아무것도 찍지 않고 멈춘다", (args) => {
+      const { code, out } = run(...args);
+      expect(code).not.toBe(0);
+      expect(out).toBe("");
+    });
   });
 });

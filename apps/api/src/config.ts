@@ -2,7 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { TURNSTILE_TEST_SECRET, isTurnstileTestSecret } from "./turnstile";
+import { TURNSTILE_TEST_SECRET, isHostname, isTurnstileTestSecret } from "./turnstile";
 
 export interface Config {
   host: string;
@@ -12,6 +12,8 @@ export interface Config {
   /** 세션 토큰 서명 · 사용 한도 해시에 쓰는 비밀값 */
   sessionSecret: string;
   turnstileSecret: string;
+  /** 봇 확인을 받아 주는 사이트 주소 이름. 비어 있으면 보지 않는다(개발) */
+  turnstileHostnames: string[];
   /** 사용 한도 카운터(SQLite)를 두는 폴더 */
   dataDir: string;
   /** 방문자 주소가 실려 오는 헤더 (Tunnel 뒤에서: cf-connecting-ip) */
@@ -82,6 +84,21 @@ export function loadConfig(env: Record<string, string | undefined>, required: re
     else notices.push("TURNSTILE_SECRET_KEY 가 Cloudflare 시험용 키입니다. 봇을 막지 못합니다.");
   }
 
+  // 쉼표로 나눈 주소 이름(예: example.com,www.example.com). 운영에서는 꼭 있어야 한다
+  let turnstileHostnames = (env.TURNSTILE_HOSTNAMES ?? "")
+    .split(",")
+    .map((name) => name.trim().toLowerCase())
+    .filter((name) => name !== "");
+  if (!turnstileHostnames.every(isHostname)) {
+    problems.push("TURNSTILE_HOSTNAMES: 주소 이름만 쉼표로 나눠 적습니다 (https:// · 포트 · 경로 없이. 예: example.com)");
+  } else if (turnstileHostnames.length === 0) {
+    if (production) problems.push("TURNSTILE_HOSTNAMES: 환경변수가 없습니다 (운영에서는 꼭 있어야 합니다. 사이트 주소 이름)");
+  } else if (isTurnstileTestSecret(turnstileSecret)) {
+    // 시험용 키는 언제나 example.com 이라고 답한다. 견주면 개발에서 아무도 통과하지 못한다
+    turnstileHostnames = [];
+    notices.push("TURNSTILE_HOSTNAMES 는 시험용 키에서는 보지 않습니다(시험용 키는 주소를 언제나 example.com 으로 답합니다).");
+  }
+
   const clientIpHeader = env.API_CLIENT_IP_HEADER?.trim().toLowerCase() || undefined;
   if (clientIpHeader && !/^[a-z0-9-]+$/.test(clientIpHeader)) {
     problems.push("API_CLIENT_IP_HEADER: 헤더 이름이 아닙니다 (예: cf-connecting-ip)");
@@ -94,6 +111,7 @@ export function loadConfig(env: Record<string, string | undefined>, required: re
     production,
     sessionSecret,
     turnstileSecret,
+    turnstileHostnames,
     dataDir: env.API_DATA_DIR?.trim() || DEFAULT_DATA_DIR,
     clientIpHeader,
     notices,

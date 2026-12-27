@@ -68,6 +68,11 @@ export function registerSession(v1: V1App, deps: SessionDeps): void {
     }
 
     const result = await deps.verifyTurnstile(turnstileToken);
+    if (result === "wrong_hostname") {
+      // 응답은 거절과 같다. 로그에만 까닭을 남긴다(받은 주소는 남기지 않는다)
+      c.get("logFields").verifyFailure = "hostname";
+      throw new ApiError("verification_failed");
+    }
     if (result === "rejected") throw new ApiError("verification_failed");
     if (result === "unavailable") throw new ApiError("verification_unavailable");
 

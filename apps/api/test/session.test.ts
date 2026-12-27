@@ -101,6 +101,36 @@ describe("Turnstile 확인", () => {
     expect(await unreachable("t")).toBe("unavailable");
   });
 
+  test("주소 확인: 정한 주소에서 푼 토큰만 통과시킨다 (대소문자는 가리지 않는다)", async () => {
+    const strict = createTurnstileVerifier({
+      secret: "the-secret",
+      hostnames: ["example.test", "WWW.example.test"],
+      url: `http://127.0.0.1:${server.port}/siteverify`,
+      timeoutMs: 150,
+    });
+    for (const hostname of ["example.test", "www.example.test", "Example.TEST"]) {
+      reply = () => Response.json({ success: true, hostname });
+      expect(await strict("t")).toBe("ok");
+    }
+    // 다른 사이트 · 뒤에 붙인 이름 · 앞에 붙인 이름 · 포트 · 주소 없음 · 글자가 아님
+    for (const hostname of ["other.test", "example.test.evil.test", "evil-example.test", "example.test:443", "", undefined, 1, ["example.test"]]) {
+      reply = () => Response.json({ success: true, hostname });
+      expect(await strict("t")).toBe("wrong_hostname");
+    }
+    // 거절 · 설정 오류는 그대로다
+    reply = () => Response.json({ success: false, hostname: "example.test", "error-codes": ["timeout-or-duplicate"] });
+    expect(await strict("t")).toBe("rejected");
+    reply = () => Response.json({ success: false, "error-codes": ["invalid-input-secret"] });
+    expect(await strict("t")).toBe("unavailable");
+  });
+
+  test("주소 목록이 없으면 보지 않는다 (개발: 시험용 키는 언제나 example.com 이라고 답한다)", async () => {
+    reply = () => Response.json({ success: true, hostname: "example.com" });
+    expect(await verify("t")).toBe("ok");
+    reply = () => Response.json({ success: true });
+    expect(await verify("t")).toBe("ok");
+  });
+
   test("기본 주소와 시험용 키", () => {
     expect(SITEVERIFY_URL).toBe("https://challenges.cloudflare.com/turnstile/v0/siteverify");
     expect(isTurnstileTestSecret(TURNSTILE_TEST_SECRET)).toBe(true);

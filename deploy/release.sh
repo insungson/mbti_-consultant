@@ -82,7 +82,7 @@ smoke_pids="$!"
   for name in $(cd apps/api && bun -e 'import { listRequiredEnv } from "@repo/core/chatbot"; console.log((await listRequiredEnv()).join(" "));'); do
     export "$name=smoke"
   done
-  unset NODE_ENV SESSION_SECRET TURNSTILE_SECRET_KEY API_CLIENT_IP_HEADER
+  unset NODE_ENV SESSION_SECRET TURNSTILE_SECRET_KEY TURNSTILE_HOSTNAMES API_CLIENT_IP_HEADER
   API_HOST=127.0.0.1 API_PORT="$PTYPE_SMOKE_API_PORT" API_DATA_DIR="$smoke_tmp/data" BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 \
     exec bun apps/api/src/server.ts
 ) > "$smoke_tmp/api.log" 2>&1 &

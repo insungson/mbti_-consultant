@@ -101,7 +101,7 @@
 - ✅ 3-4 분석 수집 (2026-12-27): 이벤트 12종을 우리 API가 날짜별 횟수로만 센다(`POST /api/v1/events`, 정의 `packages/core/src/analytics`). 기기 id · 주소 · 쿠키 · 내용 없음. 보는 명령 `deploy/events.sh`(개발: `bun run events`). 검사 · 리포트는 API가 없어도 그대로 동작한다
 - 🟡 3-5 개인정보 안내 (2026-12-27): `/privacy` 본문 초안(`data/privacy.json`)과 법률 검토 자료(`docs/plan/privacy_review.md`: 데이터 흐름 · 문장 35개의 사실 확인표 · 질문 10개). **법률 검토 · 운영자와 문의처는 사용자 몫** — 그 전에는 초안 알림이 뜨고 검색에서 빠진다
 - 🟡 3-7 감시 · 운영 문서 (2026-12-27): `deploy/README.md`에 장애 때 볼 순서 · 키 바꾸기 · 사용량 보기와 유료 전환 · 맥미니 설정 · 감시 · 원격 관리. 상담 사용량 `deploy/usage.sh`, 맥미니 설정 점검 `deploy/host-check.sh`(둘 다 읽기만). 감시 서비스 후보 정리(제안: UptimeRobot). **감시 계정 등록(도메인 뒤) · 문서 따라 해 보기 · 전원 확인은 사용자 몫**
-- ⬜ 3-2 Tunnel 연결 · 스트리밍 확인, 3-6 캐시 검증, 3-8 출시 전 점검 — **모두 도메인 대기**
+- ⬜ 3-2 Tunnel 연결 · 스트리밍 확인, 3-6 캐시 검증, 3-8 출시 전 점검 — **모두 도메인 대기.** 도메인 없이 되는 부분은 미리 해 뒀다(2026-12-27): 봇 확인의 주소 확인(`TURNSTILE_HOSTNAMES`) · Tunnel 설정 만들기(`deploy/tunnel-config.sh`)와 연결 순서 초안(`deploy/README.md` §16) · 캐시 조건 확인 · 빌드본 자동 점검(화면 상태 136개, 문제 0건) · 속도 수치(글꼴 미리 받기 결함을 고쳐 첫 방문에 받는 양이 화면당 약 2MB → 0.5 ~ 0.8MB) · 실기기 확인표(`docs/plan/device_checklist.md`)
 
 ---
 

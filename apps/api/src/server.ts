@@ -31,7 +31,7 @@ const app = createApp({
   promptVersion: await getPromptVersion(),
   advice: { prepare: prepareAdvice, stream: streamAdvice },
   sessions: createSessionSigner({ secret: config.sessionSecret, ttlSeconds: chatLimits.session.ttlSeconds, now }),
-  verifyTurnstile: createTurnstileVerifier({ secret: config.turnstileSecret }),
+  verifyTurnstile: createTurnstileVerifier({ secret: config.turnstileSecret, hostnames: config.turnstileHostnames }),
   usage: createUsageLimiter({
     path: join(config.dataDir, "usage.sqlite"),
     secret: config.sessionSecret,
@@ -69,4 +69,6 @@ process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);
 
 for (const notice of config.notices) console.error(`알림: ${notice}`);
+// 주소 이름은 비밀이 아니다. 잘못 적었을 때 로그에서 바로 보이게 남긴다
+if (config.turnstileHostnames.length > 0) console.error(`봇 확인을 받아 주는 주소: ${config.turnstileHostnames.join(", ")}`);
 console.error(`상담 API 서버: http://${server.hostname}:${server.port}${API_BASE}/health`);

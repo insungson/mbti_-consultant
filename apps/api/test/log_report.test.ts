@@ -47,12 +47,18 @@ describe("요청 로그에서 사용량 세기", () => {
   });
 
   test("서버가 실제로 쓴 줄을 읽는다: 봇 확인 통과 · 실패, 다른 경로와 JSON 이 아닌 줄은 건너뛴다", async () => {
-    let pass = true;
-    const app = makeApp({ turnstile: () => (pass ? "ok" : "rejected") });
+    let pass: "ok" | "rejected" | "wrong_hostname" = "ok";
+    const app = makeApp({ turnstile: () => pass });
     const session = () => app.request("/session", postJson(JSON.stringify({ turnstileToken: "t" }), { "X-Device-Id": DEVICE }));
     expect((await session()).status).toBe(200);
-    pass = false;
+    pass = "rejected";
     expect((await session()).status).toBe(403);
+    // 다른 사이트에서 받은 토큰: 응답은 거절과 같고, 로그에만 까닭이 남는다
+    pass = "wrong_hostname";
+    const wrongHost = await session();
+    expect(wrongHost.status).toBe(403);
+    expect(((await wrongHost.json()) as { error: { code: string } }).error.code).toBe("verification_failed");
+    expect(app.lines.at(-1)).toContain('"verifyFailure":"hostname"');
     await app.request("/health");
     await app.request("/events", postJson(JSON.stringify({ event: "test_start" })));
     // 입력이 틀린 상담 요청
@@ -60,7 +66,7 @@ describe("요청 로그에서 사용량 세기", () => {
 
     const { days } = summarizeLog(["시작: 릴리스 20261226-120000-abc1234", "", "{깨진 줄", ...app.lines]);
     expect(Object.keys(days)).toEqual(["2026-12-26"]);
-    expect(days["2026-12-26"]).toMatchObject({ sessionOk: 1, sessionFailed: 1, chat: 1, answered: 0 });
+    expect(days["2026-12-26"]).toMatchObject({ sessionOk: 1, sessionFailed: 2, sessionWrongHost: 1, chat: 1, answered: 0 });
     expect(Object.values(days["2026-12-26"]!.otherErrors).reduce((a, b) => a + b, 0)).toBe(1);
   });
 });

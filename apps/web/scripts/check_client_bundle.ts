@@ -90,4 +90,18 @@ if (found.size > 0) {
   console.error(`[check_client_bundle] 브라우저 묶음에 들어가면 안 되는 내용이 있다:\n  ${[...found].join("\n  ")}`);
   process.exit(1);
 }
-console.log(`[check_client_bundle] 브라우저 묶음 ${jsFiles.length}개 · 확인 문구 ${needles.length}개 · 문제 없음`);
+// 미리 받는 글꼴 조각 수. Next 는 미리 받을 글꼴 파일 이름에 ".p." 를 넣는다(16.5 기준. 이름 규칙이 바뀌면 이 확인은 조용히 통과한다).
+// 한글 조각이 여기에 끼면 모든 화면이 쓰지 않는 글꼴까지 먼저 받는다(굵기를 둘 준 고운바탕에서 93개 · 1.4MB 였다, app/fonts.ts).
+const MAX_PRELOADED_FONTS = 4;
+const fontFiles = files(join(WEB, ".next", "static", "media")).filter((file) => file.endsWith(".woff2"));
+const preloaded = fontFiles.filter((file) => /\.p\.[^/]*\.woff2$/.test(file));
+if (preloaded.length > MAX_PRELOADED_FONTS) {
+  console.error(
+    `[check_client_bundle] 미리 받는 글꼴 조각이 ${preloaded.length}개다(${MAX_PRELOADED_FONTS}개까지). app/fonts.ts 에서 한글 글꼴의 preload 를 본다`,
+  );
+  process.exit(1);
+}
+
+console.log(
+  `[check_client_bundle] 브라우저 묶음 ${jsFiles.length}개 · 확인 문구 ${needles.length}개 · 글꼴 조각 ${fontFiles.length}개(미리 받기 ${preloaded.length}개) · 문제 없음`,
+);

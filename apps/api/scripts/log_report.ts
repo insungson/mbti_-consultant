@@ -29,11 +29,13 @@ export interface DayUsage {
   /** 봇 확인 통과 · 실패 */
   sessionOk: number;
   sessionFailed: number;
+  /** 실패 가운데 우리 주소에서 푼 토큰이 아니어서 막은 것 */
+  sessionWrongHost: number;
 }
 
 const emptyDay = (): DayUsage => ({
   chat: 0, answered: 0, cutShort: 0, fallback: 0, limited: {}, providerFailed: {}, otherErrors: {},
-  inputTokens: 0, outputTokens: 0, sessionOk: 0, sessionFailed: 0,
+  inputTokens: 0, outputTokens: 0, sessionOk: 0, sessionFailed: 0, sessionWrongHost: 0,
 });
 const bump = (bucket: Record<string, number>, key: string) => {
   bucket[key] = (bucket[key] ?? 0) + 1;
@@ -64,6 +66,7 @@ export function summarizeLog(lines: Iterable<string>): { days: Record<string, Da
     if (entry.route === SESSION_ROUTE) {
       if (entry.status === 200) day.sessionOk += 1;
       else day.sessionFailed += 1;
+      if (entry.verifyFailure === "hostname") day.sessionWrongHost += 1;
       continue;
     }
     if (entry.route !== CHAT_ROUTE) continue;
@@ -137,8 +140,16 @@ function main(args: string[]): number {
         (d.fallback ? `  (고정 안내 ${d.fallback})` : ""),
     );
   }
-  const session = wanted.reduce((sum, day) => ({ ok: sum.ok + (byDay[day]?.sessionOk ?? 0), failed: sum.failed + (byDay[day]?.sessionFailed ?? 0) }), { ok: 0, failed: 0 });
-  console.log(`\n봇 확인: 통과 ${session.ok} · 실패 ${session.failed}`);
+  const session = { ok: 0, failed: 0, wrongHost: 0 };
+  for (const day of wanted) {
+    session.ok += byDay[day]?.sessionOk ?? 0;
+    session.failed += byDay[day]?.sessionFailed ?? 0;
+    session.wrongHost += byDay[day]?.sessionWrongHost ?? 0;
+  }
+  console.log(
+    `\n봇 확인: 통과 ${session.ok} · 실패 ${session.failed}` +
+      (session.wrongHost ? ` (그 가운데 주소가 맞지 않음 ${session.wrongHost} — 통과가 0이면 운영 값 TURNSTILE_HOSTNAMES 를 본다)` : ""),
+  );
   const utcToday = now.toISOString().slice(0, 10);
   console.log(
     `오늘(UTC ${utcToday}, 한국 시간 오전 9시에 바뀜) 모델이 답한 수: ${answeredByUtcDay[utcToday] ?? 0} / 전체 상한 ${chatLimits.usage.globalPerDay}` +

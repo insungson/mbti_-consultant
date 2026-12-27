@@ -3,7 +3,7 @@
 맥미니에서 웹과 API를 돌리는 방법이다. 계획과 이유는 `docs/plan/stage3_plan.md`(항목 3-1)에 있다.
 
 > 이 저장소는 공개 저장소다. 이 폴더에는 키 · 토큰 · 인증 파일을 두지 않는다. 값은 운영 서버의 파일에만 있다.
-> 지금 범위는 **이 컴퓨터 안에서 도는 것**까지다. 밖으로 여는 일(Tunnel)은 3-2에서 더한다.
+> 지금 범위는 **이 컴퓨터 안에서 도는 것**까지다. 밖으로 여는 일(Tunnel)은 3-2에서 한다 — 순서의 초안은 §16.
 > 처음이면 §2 → §13(맥미니 설정) → §3. 문제가 생기면 §10(장애 때 볼 순서). 감시는 §14.
 
 ## 1. 무엇이 어떻게 도는가
@@ -47,7 +47,7 @@
 | 5 | `deploy/status.sh` | 웹 · API가 200으로 답하는지 본다 |
 | 6 | 맥을 재부팅하고, 로그인 화면에서 **2분쯤 기다렸다가** 로그인한 뒤 `deploy/status.sh` | 웹 · API가 200이고, "뜬 시각"이 로그인한 시각보다 앞이면 로그인 없이 뜬 것이다 |
 
-실제 Turnstile 키는 도메인이 있어야 만들 수 있다(3-2). 그 전에 이 순서를 밟으려면 2번에서 `SESSION_SECRET`만 진짜로 만들고 나머지 셋에는 아무 글자나 자리 값으로 넣는다. 서비스가 뜨고 다시 뜨는지까지 볼 수 있고, 상담은 되지 않는다(밖으로 열지 않았으므로 문제없다).
+실제 Turnstile 키는 도메인이 있어야 만들 수 있다(3-2). 그 전에 이 순서를 밟으려면 2번에서 `SESSION_SECRET`만 진짜로 만들고, `TURNSTILE_HOSTNAMES`에는 `example.com`을, 나머지 셋에는 아무 글자나 자리 값으로 넣는다. 서비스가 뜨고 다시 뜨는지까지 볼 수 있고, 상담은 되지 않는다(밖으로 열지 않았으므로 문제없다).
 
 `setup.sh`가 관리자 권한으로 하는 일은 이것뿐이다.
 - `prepare`: `dscl`로 계정과 그룹을 하나씩 만든다(번호는 350 ~ 399 중 빈 것, 셸 `/usr/bin/false`, 집 `/var/empty`, 로그인 화면에 숨김). `/opt/ptype` 아래 폴더를 만들고 주인 · 권한을 정한다. 운영 값 파일이 없을 때만 틀을 복사한다(있으면 건드리지 않는다).
@@ -103,6 +103,7 @@
 |---|---|
 | `SESSION_SECRET` | 32자 이상의 무작위 값(예: `openssl rand -hex 32`의 결과). 바꾸면 그날의 사용 한도 기록이 처음부터 시작한다 |
 | `TURNSTILE_SECRET_KEY` | 실제 키. 시험용 키면 API가 뜨지 않는다 |
+| `TURNSTILE_HOSTNAMES` | 봇 확인을 받아 주는 사이트 주소 이름(비밀이 아니다). `https://` · 포트 · 경로 없이 이름만, 여럿이면 쉼표로(예: `example.com,www.example.com`). **없으면 API가 뜨지 않는다.** Turnstile 위젯에 등록한 주소와 같아야 한다 — 다르면 아무도 봇 확인을 통과하지 못한다 |
 | `CLOUDFLARE_ACCOUNT_ID` · `CLOUDFLARE_API_TOKEN` | 운영용으로 따로 만든 토큰(Workers AI 실행 권한만) |
 | `API_CLIENT_IP_HEADER` | Tunnel을 붙인 뒤에 `cf-connecting-ip`로 켠다(3-2). 그 전에는 두지 않는다 |
 
@@ -174,6 +175,7 @@ deploy/setup.sh stop         # 끝나면 내린다
 | `release.sh` · `rollback.sh` · `restart.sh` · `status.sh` | 배포 · 되돌리기 · 다시 띄우기 · 상태 |
 | `events.sh` · `usage.sh` | 분석 이벤트 횟수 · 상담 사용량 보기(읽기만) |
 | `host-check.sh` | 맥미니 설정 점검(읽기만, §13) |
+| `tunnel-config.sh` | Tunnel 설정 파일의 내용을 찍는다(읽기만, §16) |
 | `bin/run-api.sh` · `bin/run-web.sh` · `bin/rotate-logs.sh` | 서비스가 실행하는 스크립트(릴리스 폴더의 것이 돈다) |
 | `production.env.example` · `build.env.example` | 운영 값 파일의 틀(이름만) |
 
@@ -188,7 +190,7 @@ deploy/setup.sh stop         # 끝나면 내린다
 | 1 | 밖에서 정말 안 열리나 | 휴대전화를 와이파이에서 떼고(데이터망) 사이트를 연다 | 열리면 집 네트워크 안에서만 생긴 문제다 |
 | 2 | 맥미니가 켜져 있고 인터넷이 되나 | 맥미니에서 아무 사이트나 연다 | 꺼져 있었다면 켠다(서비스는 저절로 뜬다). 인터넷이 끊겼으면 공유기 · 통신사 |
 | 3 | 웹 · API가 떠 있나 | `deploy/status.sh` — 둘 다 200이어야 한다 | 200이 아니면 §4의 표. 방금 배포했다면 `deploy/rollback.sh` |
-| 4 | Tunnel이 붙어 있나 | (3-2에서 채운다) | 맥미니 안에서는 200인데 밖에서 안 열리면 여기다 |
+| 4 | Tunnel이 붙어 있나 | (3-2에서 채운다. 초안: §16 — `cloudflared`의 `/ready`와 `/Library/Logs/com.cloudflare.cloudflared.err.log`) | 맥미니 안에서는 200인데 밖에서 안 열리면 여기다 |
 | 5 | 상담만 안 되나 | `deploy/usage.sh` — 오늘 줄의 "한도에 걸림 / 제공자 실패" | 아래 표 |
 
 밖에서 보이는 화면으로 가늠하기(Cloudflare가 보여 주는 영어 화면이다. 무료 플랜에서는 바꿀 수 없다)
@@ -209,6 +211,7 @@ deploy/setup.sh stop         # 끝나면 내린다
 | 제공자 실패 `http` | Cloudflare가 오류를 돌려줬다 | Cloudflare 화면에서 Workers AI 사용량(뉴런)과 토큰이 살아 있는지 본다. 무료 한도(하루 10,000뉴런)를 다 썼으면 오전 9시까지 기다린다 |
 | 제공자 실패 `timeout` · `network` · `stream` | 모델이 느리거나 연결이 끊겼다 | 잠깐이면 둔다. 이어지면 Cloudflare 상태 화면을 본다 |
 | 봇 확인 실패가 통과보다 많다 | Turnstile 키가 틀렸거나 봇이 몰렸다 | `api.log`에 `verification_unavailable`이 있으면 키 문제다(§11) |
+| 봇 확인에 "주소가 맞지 않음"이 있다 | 통과가 0이면 `TURNSTILE_HOSTNAMES`를 잘못 적었다. 통과도 있으면 누가 다른 사이트에서 받은 토큰을 가져와 쓴 것이다(막혔다) | 앞의 경우: `api.log`에서 서버가 뜰 때 찍은 "봇 확인을 받아 주는 주소" 줄을 사이트 주소와 견준다 → 운영 값 파일을 고치고 `deploy/restart.sh` |
 | 요청이 0인데 방문은 있다 | 화면이 API에 닿지 못한다 | 3번 · 4번으로 돌아간다 |
 
 ## 11. 키 바꾸기
@@ -220,6 +223,7 @@ deploy/setup.sh stop         # 끝나면 내린다
 | `SESSION_SECRET` | 새 값을 만든다(32자 이상 무작위) → 운영 값 파일 → `deploy/restart.sh` | 쓰던 통과 표시가 모두 무효가 된다(화면이 알아서 봇 확인을 다시 받는다. 사용자는 거의 못 느낀다). 그날의 기기 · 회선 한도가 0부터 다시 센다(전체 상한은 그대로) |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare 화면에서 새 토큰을 만든다(Workers AI 실행 권한만) → 운영 값 파일 → `deploy/restart.sh` → 상담이 되는지 본 뒤 **옛 토큰을 지운다** | 없음. 순서를 지키면 끊기지 않는다 |
 | `TURNSTILE_SECRET_KEY` | Cloudflare 화면의 Turnstile 위젯에서 비밀 키를 바꾼다 → 운영 값 파일 → `deploy/restart.sh` | 바꾼 순간부터 파일을 고쳐 다시 띄울 때까지 새로 상담을 시작하는 사람이 "확인 절차를 마치지 못했어요"를 본다. 짧게 끝낸다 |
+| `TURNSTILE_HOSTNAMES` | 운영 값 파일 → `deploy/restart.sh`. 사이트 주소를 바꾸거나 더할 때만(Turnstile 위젯의 주소 목록도 같이) | 틀리게 적으면 새로 상담을 시작하는 사람이 모두 "확인 절차를 마치지 못했어요"를 본다. 고친 뒤 직접 상담을 한 번 시작해 본다 |
 | Turnstile 사이트 키(`NEXT_PUBLIC_TURNSTILE_SITE_KEY`) | 빌드 값 파일 → `deploy/release.sh`(다시 빌드해야 한다) | 위젯을 새로 만들었을 때만 바꾼다. 비밀 키와 짝이 맞아야 한다 |
 
 - 키가 새어 나갔다고 의심되면 위 셋을 모두 바꾼다. 로그와 카운터에는 키가 없다(찍지 않는다).
@@ -296,3 +300,46 @@ deploy/setup.sh stop         # 끝나면 내린다
 
 - SSH · 화면 공유를 **밖으로 열지 않는다**(공유기에서 포트를 넘기지 않는다). 같은 집 네트워크 안에서 쓰는 것은 사용자의 선택이다(`deploy/host-check.sh`가 켜져 있으면 알려 준다).
 - 집 밖에서 손봐야 할 일이 잦아지면 그때 사설망(예: Tailscale, WireGuard)을 따로 계획한다. 그 전까지는 "멈추면 감시 알림을 받고, 집에 가서 본다"가 운영 방식이다 — 검사 · 리포트까지 멈추는 시간을 줄이는 길은 3-6(캐시)이다.
+
+## 16. Tunnel 연결 (초안 — 3-2에서 실제로 해 보며 고친다)
+
+> **아직 해 보지 않은 순서다.** 2026-12-27에 Cloudflare 문서를 읽고 적었다. 도메인이 Cloudflare에 올라온 뒤(3-2) 한 줄씩 확인하며 고친다.
+> 밖으로 여는 일이므로 **할 때마다 미리 확인받는다.** 계정 로그인과 `sudo`는 사용자가 직접 한다. 인증 파일(`*.json` · `cert.pem`)은 저장소 · 문서 · 채팅에 넣지 않는다.
+
+경로 규칙은 `deploy/tunnel-config.sh`가 찍어 준다(포트는 `deploy/config.sh`에서 읽는다. 아무것도 바꾸지 않는다).
+
+```
+deploy/tunnel-config.sh <Tunnel 이름> <사이트 주소 이름>
+```
+
+같은 주소에서 `/api/`로 시작하면 API(4311), 나머지는 웹(4310), 그 밖의 주소는 404다. 웹과 API 사이에 다른 프록시를 두지 않는다(중간 프록시가 답변을 묶는 것을 2-7에서 봤다).
+
+| 순서 | 명령 · 할 일 | 메모 |
+|---|---|---|
+| 1 | `brew install cloudflared` | Homebrew로 깔면 저절로 업데이트되지 않는다. 올릴 때는 `brew upgrade cloudflared` 뒤 서비스를 다시 띄운다 |
+| 2 | `cloudflared tunnel login` | 브라우저에서 Cloudflare 계정으로 로그인하고 도메인을 고른다. `~/.cloudflared/cert.pem`이 생긴다(Tunnel을 만들고 지우는 권한 — 돌리는 데는 필요 없다) |
+| 3 | `cloudflared tunnel create <Tunnel 이름>` | `~/.cloudflared/<id>.json`이 생긴다(이 Tunnel 하나를 돌리는 권한) |
+| 4 | `deploy/tunnel-config.sh <Tunnel 이름> <도메인>`의 출력을 `/etc/cloudflared/config.yml`로, 인증 파일을 `/etc/cloudflared/<Tunnel 이름>.json`으로(주인 root, 권한 600) | `sudo` |
+| 5 | `cloudflared tunnel ingress validate`, `cloudflared tunnel ingress rule https://<도메인>/api/v1/health` · `…/types/INFP` | 문법과 "어느 규칙에 걸리나"를 본다. 앞의 것은 API 규칙, 뒤의 것은 웹 규칙이어야 한다. 설정 파일 위치를 어떻게 알려 주는지는 문서에 없어 그때 확인한다 |
+| 6 | **접근 제한을 먼저 건다**(Cloudflare Access, 본인 이메일만) | 주소를 잇기 전에. 방법은 3-2에서 정한다(아래 "정할 것") |
+| 7 | `cloudflared tunnel route dns <Tunnel 이름> <도메인>` | **이 순간부터 밖에서 주소가 Tunnel을 가리킨다** — 확인받고 한다 |
+| 8 | `sudo cloudflared service install` | 부팅할 때 뜨는 서비스(`com.cloudflare.cloudflared`)로 등록된다. `/etc/cloudflared`의 설정을 읽는다. 로그는 `/Library/Logs/com.cloudflare.cloudflared.{out,err}.log` |
+| 9 | 운영 값 파일에 `API_CLIENT_IP_HEADER=cf-connecting-ip` · `TURNSTILE_HOSTNAMES=<도메인>` · 실제 키 → `deploy/restart.sh`. 빌드 값 파일에 사이트 키 · `SITE_URL` → `deploy/release.sh` | §5 · §11 |
+| 10 | 확인: 휴대전화 데이터망에서 랜딩 · `/api/v1/health`, 스트리밍 재기, 재부팅 뒤 Tunnel까지 저절로 붙는지 | `stage3_plan.md` 3-2의 기준 |
+
+문서에서 확인한 것(2026-12-27)
+
+- 설정 파일의 `path`는 정규식이고 앞뒤를 묶지 않는다(`/api`라고만 쓰면 `/x/api`도 맞는다 → `^/api/`로 쓴다). 경로는 잘라 내지 않고 그대로 넘긴다. 위에서부터 처음 맞는 규칙을 쓰고, 끝에 모두 받는 규칙이 꼭 있어야 한다.
+- **스트리밍**: Tunnel은 응답을 기본으로 모았다가 보내고, 원본이 `Content-Type: text/event-stream`으로 답하면 오는 대로 흘려보낸다고 적혀 있다. 우리 상담 답변이 그 형식이다. 그래도 3-2에서 2-7의 잣대로 잰다.
+- 임시 Tunnel(Quick Tunnel)은 SSE를 지원하지 않는다 — 시험용으로 쓰지 않는다.
+- 연결 방식은 `auto`가 기본이다(QUIC, 안 되면 HTTP/2). 밖으로 나가는 포트는 7844(TCP · UDP) — 공유기에서 **들어오는** 포트를 열 일은 없다.
+- `cloudflared`는 이 컴퓨터 안의 주소(기본 `127.0.0.1:20241` ~ `20245` 중 하나)에 상태 주소를 연다. `/ready`가 200이면 Cloudflare에 붙어 있는 것이다 → 3-2에서 `deploy/host-check.sh` · §10의 4번에 더한다.
+- `cloudflared` 2027-01-25 이후 판부터 경로를 견주기 전에 주소를 다듬는 것이 기본이 된다. Access 확인이 걸린 규칙이 없는 설정은 영향이 없다고 적혀 있다.
+
+3-2에서 정할 것
+
+| 무엇 | 왜 |
+|---|---|
+| 설정 파일 방식(P4)을 그대로 갈지 | Cloudflare 문서가 지금은 설정 파일 방식을 "개발 · 시험 · 옛 구성용"이라고 적고, 대시보드에서 규칙을 두는 방식을 앞에 둔다. 설정 파일 방식은 규칙이 저장소의 글로 남는다는 장점이 그대로다. 대시보드 방식이면 위 4 · 5번이 "화면에서 같은 규칙 둘을 넣는다"로 바뀐다 |
+| Tunnel을 어느 계정으로 돌릴지 | 8번의 설치 명령은 **관리자(root)로 도는** 서비스를 만든다. 웹 · API처럼 서비스 계정으로 돌리려면 `deploy/setup.sh`에 Tunnel 서비스를 하나 더 두는 방법이 있다(인증 파일을 그 계정만 읽게) |
+| 접근 제한 방법 | Access 무료는 50명까지지만 **무료여도 결제 정보를 넣어야 한다**고 문서에 있다(결제는 사용자가 직접). 감시 서비스가 볼 `/api/v1/health`만 공개 경로로 빼는 기능이 있다. Access를 거친 스트리밍에 관한 문장은 찾지 못해 재 봐야 한다. 안 되면 검색 제외 + 알려 주지 않은 주소로 대신한다(P5) |

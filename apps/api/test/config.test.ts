@@ -57,6 +57,7 @@ describe("설정 읽기", () => {
 describe("비밀값 (세션 서명 · Turnstile)", () => {
   const production = { ...full, NODE_ENV: "production" };
   const realSecrets = { SESSION_SECRET: "s".repeat(40), TURNSTILE_SECRET_KEY: "0x4AAAAAAA-real-looking-key" };
+  const realSite = { ...realSecrets, TURNSTILE_HOSTNAMES: "example.test" };
 
   test("개발: 없으면 이번 실행에만 쓰는 값을 만들고 알린다 (값은 알림에 없다)", () => {
     const a = loadConfig(full);
@@ -76,14 +77,34 @@ describe("비밀값 (세션 서명 · Turnstile)", () => {
     expect(config.notices).toEqual([]);
   });
 
-  test("운영: 둘 다 꼭 있어야 한다", () => {
+  test("운영: 서명 키 · 봇 확인 키 · 봇 확인 주소가 꼭 있어야 한다", () => {
     const error = problemsOf(production);
-    expect(error.problems.map((p) => p.split(":")[0])).toEqual(["SESSION_SECRET", "TURNSTILE_SECRET_KEY"]);
-    expect(loadConfig({ ...production, ...realSecrets })).toMatchObject({ production: true, notices: [] });
+    expect(error.problems.map((p) => p.split(":")[0])).toEqual(["SESSION_SECRET", "TURNSTILE_SECRET_KEY", "TURNSTILE_HOSTNAMES"]);
+    expect(problemsOf({ ...production, ...realSecrets }).problems.map((p) => p.split(":")[0])).toEqual(["TURNSTILE_HOSTNAMES"]);
+    expect(loadConfig({ ...production, ...realSite })).toMatchObject({ production: true, notices: [], turnstileHostnames: ["example.test"] });
+  });
+
+  test("봇 확인 주소: 쉼표로 나눈 이름을 소문자로 읽는다. 이름이 아닌 것은 거절하고 값을 되풀이하지 않는다", () => {
+    const config = loadConfig({ ...production, ...realSite, TURNSTILE_HOSTNAMES: " Example.test , www.example.test,, " });
+    expect(config.turnstileHostnames).toEqual(["example.test", "www.example.test"]);
+    for (const bad of ["https://example.test", "example.test:443", "example.test/path", "exam ple.test", "-example.test", "example..test", "*.example.test"]) {
+      const error = problemsOf({ ...production, ...realSite, TURNSTILE_HOSTNAMES: `example.test,${bad}` });
+      expect(error.problems).toHaveLength(1);
+      expect(error.problems[0]).toStartWith("TURNSTILE_HOSTNAMES");
+      expect(error.message).not.toContain(bad);
+    }
+  });
+
+  test("봇 확인 주소: 개발에서는 없어도 되고, 시험용 키일 때는 보지 않는다고 알린다", () => {
+    expect(loadConfig({ ...full, ...realSecrets }).turnstileHostnames).toEqual([]);
+    expect(loadConfig({ ...full, ...realSite }).turnstileHostnames).toEqual(["example.test"]);
+    const withTestKey = loadConfig({ ...full, SESSION_SECRET: realSecrets.SESSION_SECRET, TURNSTILE_HOSTNAMES: "example.test" });
+    expect(withTestKey.turnstileHostnames).toEqual([]);
+    expect(withTestKey.notices.join(" ")).toContain("TURNSTILE_HOSTNAMES");
   });
 
   test("운영: Cloudflare 시험용 키는 거절한다", () => {
-    const error = problemsOf({ ...production, ...realSecrets, TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA" });
+    const error = problemsOf({ ...production, ...realSite, TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA" });
     expect(error.problems).toEqual(["TURNSTILE_SECRET_KEY: 시험용 키입니다 (운영에서는 실제 키여야 합니다)"]);
   });
 

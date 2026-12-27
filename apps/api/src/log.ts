@@ -24,6 +24,8 @@ export interface LogFields {
   providerStatus?: number;
   /** 한도에 걸렸을 때 어느 한도인지 (device · ip · global · burst) */
   limitScope?: string;
+  /** 봇 확인은 통과했는데 우리가 막은 까닭 (hostname: 우리 주소에서 푼 토큰이 아님). 받은 주소는 남기지 않는다 */
+  verifyFailure?: string;
 }
 
 export interface RequestLog extends LogFields {
@@ -50,6 +52,7 @@ const TEXT_KEYS = [
   "finishReason",
   "providerFailure",
   "limitScope",
+  "verifyFailure",
 ] as const;
 const NUMBER_KEYS = ["status", "durationMs", "inputTokens", "outputTokens", "providerStatus"] as const;
 
