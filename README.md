@@ -100,7 +100,8 @@
 - ✅ 3-3 웹 마무리 (2026-12-27): `robots.txt` · `sitemap.xml`(공개 화면 18개) · 대표 주소 · 공유 미리보기 그림 17장 · 아이콘 · 홈 화면 정보, 보안 머리(CSP 등), `public/` 그림 캐시. 일반 공개 전에는 사이트 전체가 검색에서 빠진다(`SITE_INDEXING=on`으로 빌드해야 열린다). 그림 검토: `docs/design/mockups/round3/06-share-preview.png`
 - ✅ 3-4 분석 수집 (2026-12-27): 이벤트 12종을 우리 API가 날짜별 횟수로만 센다(`POST /api/v1/events`, 정의 `packages/core/src/analytics`). 기기 id · 주소 · 쿠키 · 내용 없음. 보는 명령 `deploy/events.sh`(개발: `bun run events`). 검사 · 리포트는 API가 없어도 그대로 동작한다
 - 🟡 3-5 개인정보 안내 (2026-12-27): `/privacy` 본문 초안(`data/privacy.json`)과 법률 검토 자료(`docs/plan/privacy_review.md`: 데이터 흐름 · 문장 35개의 사실 확인표 · 질문 10개). **법률 검토 · 운영자와 문의처는 사용자 몫** — 그 전에는 초안 알림이 뜨고 검색에서 빠진다
-- ⬜ 3-2 Tunnel 연결 · 스트리밍 확인(도메인 대기), 3-6 ~ 3-8
+- 🟡 3-7 감시 · 운영 문서 (2026-12-27): `deploy/README.md`에 장애 때 볼 순서 · 키 바꾸기 · 사용량 보기와 유료 전환 · 맥미니 설정 · 감시 · 원격 관리. 상담 사용량 `deploy/usage.sh`, 맥미니 설정 점검 `deploy/host-check.sh`(둘 다 읽기만). 감시 서비스 후보 정리(제안: UptimeRobot). **감시 계정 등록(도메인 뒤) · 문서 따라 해 보기 · 전원 확인은 사용자 몫**
+- ⬜ 3-2 Tunnel 연결 · 스트리밍 확인, 3-6 캐시 검증, 3-8 출시 전 점검 — **모두 도메인 대기**
 
 ---
 
@@ -228,7 +229,7 @@ const starters = await listStarterQuestions("career");
 |------|------|------|
 | **1단계 · 웹 검사·리포트** | 모노레포 뼈대(`apps/web`, `packages/core`) + Next.js(TypeScript/Tailwind), 디자인 토큰·글꼴·공통 부품, 랜딩, 60문항 검사, 결과 리포트·공유. API 없이 동작 | 구현 완료 · 검토 대기 (1-1 ~ 1-6, `docs/plan/stage1_plan.md`) |
 | **2단계 · API 서버 + 상담** | `apps/api`(Hono · bun, `/v1` + OpenAPI), `/v1/chat` 스트리밍, 사용 한도, 봇 차단(Turnstile), 채팅 UI | 2-1 ~ 2-7 완료 · 검토 대기. Tunnel 스트리밍 확인은 3단계로 넘김 (`docs/plan/stage2_plan.md`) |
-| **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 3-1(실행 구성) · 3-3(검색 · 공유 미리보기 · 보안 머리) · 3-4(분석 횟수) 구현 완료, 3-5(개인정보 안내) 초안 완료. 3-1의 운영 등록 · 3-5의 법률 검토는 사용자 몫, 3-2는 도메인 대기 (`docs/plan/stage3_plan.md`) |
+| **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 3-1(실행 구성) · 3-3(검색 · 공유 미리보기 · 보안 머리) · 3-4(분석 횟수) 구현 완료, 3-5(개인정보 안내) 초안 · 3-7(운영 문서 · 점검 도구) 완료. 3-1의 운영 등록 · 3-5의 법률 검토 · 3-7의 감시 계정은 사용자 몫, 3-2 · 3-6 · 3-8은 도메인 대기 (`docs/plan/stage3_plan.md`) |
 | **4~6단계 · 앱(KMP) · 커뮤니티 · 유료** | 1~3단계가 모두 끝난 뒤 계획. 그 전까지는 넘어가기 쉽게 만드는 규칙만 지킨다(architecture.md §6) | 1~3단계 뒤 |
 
 ---

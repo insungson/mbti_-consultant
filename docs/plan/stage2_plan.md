@@ -663,7 +663,7 @@ SSE 이벤트 (형식은 `architecture.md` §6.2 규칙 2로 고정)
 - **2단계 완료 기준 5를 여기서 먼저 한다**(2026-12-27 넘김): Tunnel을 거친 스트리밍이 조각으로 오는지(§2 2-7의 잣대 — 응답을 읽으며 덩어리 수 · 덩어리 사이 간격 · 시간의 25 · 50 · 75%까지 온 이벤트 수를 재고, API에서 바로 받을 때의 값과 견준다. 기준 값: 덩어리 128 ~ 137개, 간격 가운데 값 14ms). 묶여서 오면 Cloudflare 쪽 압축 · 버퍼링 설정을 본다(API는 이미 `no-transform` · `X-Accel-Buffering: no`를 붙인다)
 - 맥미니 실행 방식, Tunnel의 경로 나누기(`/api/*` → API), 환경변수 두는 곳. 웹과 API 사이에 다른 프록시를 두면 스트림을 압축하지 않게 한다(2-7에서 Next 개발 서버가 묶는 것을 봤다)
 - 운영 환경변수: `NODE_ENV=production`, `SESSION_SECRET`(32자 이상의 무작위 값. 바꾸면 그날의 사용 한도 기록이 처음부터 시작한다), `TURNSTILE_SECRET_KEY`(실제 키), `API_CLIENT_IP_HEADER=cf-connecting-ip`(Tunnel 뒤에서 방문자 주소), `API_DATA_DIR`(카운터 파일 위치)
-- **유료로 바꿀 때**: ① Cloudflare에서 Workers Paid 플랜을 켠다 ② `data/chat-limits.json`의 `usage.globalPerDay`를 비용에 맞춰 올린다(하루 1,000건이면 한 달 약 $14 + 기본료 $5, 2-2 실측 기준으로 다시 계산) ③ 서버를 다시 띄운다. 무료 한도는 평가 실행 · 확인 호출과 같이 쓴다는 점도 그때 정리한다
+- **유료로 바꿀 때**: ① Cloudflare에서 Workers Paid 플랜을 켠다 ② `data/chat-limits.json`의 `usage.globalPerDay`를 비용에 맞춰 올린다(하루 1,000건이면 한 달 약 $14 + 기본료 $5, 2-2 실측 기준으로 다시 계산) ③ 서버를 다시 띄운다(**2026-12-27 바로잡음**: 이 숫자는 저장소의 파일이라 커밋하고 배포해야 바뀐다 — `deploy/README.md` §12). 무료 한도는 평가 실행 · 확인 호출과 같이 쓴다는 점도 그때 정리한다
 - Turnstile 확인 결과의 사이트 주소(`hostname`)가 우리 도메인인지 확인하기
 - Turnstile 실제 키(웹은 빌드할 때 `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, API는 `TURNSTILE_SECRET_KEY`. 사이트 키가 없으면 시험용 키로 빌드되어 운영 API가 받지 않는다), 콘텐츠 보안 정책을 둔다면 `script-src` · `frame-src`에 `https://challenges.cloudflare.com`, 분석 도구, `/privacy` 본문(외부 AI 전달 · Turnstile · 기기 저장), 법률 검토
 - SQLite 파일 위치와 권한, 로그 보관 기간

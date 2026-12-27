@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const DEPLOY = join(import.meta.dir, "..", "deploy");
-const ENTRY_SCRIPTS = ["events.sh", "release.sh", "restart.sh", "rollback.sh", "setup.sh", "status.sh"];
+const ENTRY_SCRIPTS = ["events.sh", "host-check.sh", "release.sh", "restart.sh", "rollback.sh", "setup.sh", "status.sh", "usage.sh"];
 const BASH_SCRIPTS = ["config.sh", "lib.sh", ...ENTRY_SCRIPTS];
 const SERVICE_SCRIPTS = readdirSync(join(DEPLOY, "bin")).filter((name) => name.endsWith(".sh"));
 const ENV_EXAMPLES = ["production.env.example", "build.env.example"];
