@@ -1,6 +1,6 @@
 # 3단계 계획서 — 맥미니 서버 · 출시 준비 (stage3_plan)
 
-> 상태: **3-1 구현 · 연습 확인 완료(운영 등록과 재부팅 확인은 사용자 몫)**, 3-2 이후는 시작 전 · 작성일: 2026-12-27
+> 상태: **3-1 · 3-3 구현 완료**(3-1의 운영 등록과 재부팅 확인은 사용자 몫), 3-2는 도메인 대기, 3-4 이후는 시작 전 · 작성일: 2026-12-27
 > 근거 문서: `docs/plan/architecture.md`(§2 구조, §3 원칙, §5 3단계 완료 기준, §7 맥미니 운영 메모), `docs/plan/stage2_plan.md`(§7 3단계로 넘길 것, §2 2-7 결과), `docs/plan/stage1_plan.md`(§2 1-6 남은 한계, §6 미결), `docs/plan/user_flow_spec.md`(§11 저장 · 개인정보, §12 분석 이벤트, §15 미결), `docs/plan/chatbot_eval_plan.md`(§5 아키텍처 결정 뒤 정할 것)
 > 범위: 만들어 둔 웹(`apps/web`)과 API(`apps/api`)를 맥미니에 올리고, 도메인 · Cloudflare Tunnel로 밖에 연 뒤, 출시해도 되는 상태로 만든다. **화면과 API의 새 기능은 만들지 않는다**(분석 수집과 출시에 꼭 필요한 것만 예외). 앱 · 커뮤니티 · 유료는 4단계 이후다.
 > 이 저장소는 공개 저장소다. 이 문서와 `deploy/`에는 키 · 토큰 · 인증 파일을 적지 않는다.
@@ -204,6 +204,39 @@
   - 새 문구는 `data/flow-copy.json`에 넣고 검수 목록에 적는다. "MBTI"를 쓰지 않는다
   - 화면은 여전히 미리 만들어진다(빌드 결과의 화면 수가 그대로)
 
+**결과 (2026-12-27)** — 구현 · 확인 완료. 도메인이 없어도 되는 것은 모두 했고, 주소가 정해져야 하는 것(실제 메신저에서의 미리보기 · HSTS)은 3-2 · 3-8로 넘겼다.
+
+- 만든 것
+  - `apps/web/lib/siteEnv.ts` · `lib/site.ts`: 대표 주소(`SITE_URL`)와 검색 허용(`SITE_INDEXING`)을 빌드 값에서 읽는다. **막는 쪽이 기본이다** — 값을 빠뜨린 빌드는 사이트 전체가 검색에서 빠진다. `SITE_INDEXING=on`인데 주소가 없거나 주소 모양이 틀리면 빌드가 멈춘다
+  - `app/robots.ts` · `app/sitemap.ts` · `app/manifest.ts`, 화면별 대표 주소(canonical)와 공유 미리보기 머리(Open Graph · 카드). 검사 · 상담 허브 · 개인정보 안내(자리 표시인 동안)에 `noindex`를 더했다
+  - 공유 미리보기 그림 17장(기본 1 + 유형 16, 1200×630)과 아이콘(탭용 `icon.svg` · `favicon.ico`, 아이폰 `apple-icon.png`, 홈 화면 192 · 512 · 둥글게 잘릴 때용). 만드는 스크립트는 `apps/web/scripts/build_share_images.ts`(`bun run --cwd apps/web share-images`), 원본은 `docs/design/assets/og` · `icons`, 한 장에 모은 검토용 그림은 `docs/design/mockups/round3/06-share-preview.png`. **문구는 새로 쓰지 않았다**(서비스 이름 · 랜딩 첫 문장 · 꽃 이름 · 꽃말 그대로)
+  - `apps/web/lib/securityHeaders.ts` + `next.config.ts`: 모든 응답에 보안 머리, `public/` 그림에 캐시 시간(하루)
+  - `deploy/build.env.example`에 `SITE_URL` · `SITE_INDEXING`, 배포 스크립트가 어느 쪽으로 빌드하는지 알린다
+- 정한 것
+  - **CSP(P11)**: 화면을 미리 만들어 두므로 요청마다 바뀌는 값(nonce)은 쓸 수 없다(Next 문서). 그래서 화면 안의 스크립트는 허용하고 **어디서 받고 어디로 보내는지**를 묶었다 — 스크립트 · 틀은 우리 주소와 Turnstile(`challenges.cloudflare.com`)뿐, 보내는 곳 · 글꼴 · 폼은 우리 주소뿐, 다른 사이트가 우리 화면을 틀에 넣지 못한다. Turnstile에 필요한 것은 Cloudflare 문서대로 `script-src`와 `frame-src` 둘이다. Next의 해시 방식(SRI)은 실험 기능이라 쓰지 않았다
+  - 그 밖의 머리: `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, 쓰지 않는 기기 기능 끄기(카메라 · 마이크 · 위치 등), 일반 공개 전에는 `X-Robots-Tag: noindex, nofollow`
+  - 검색: `robots.txt`는 일반 공개 전에 전체를 막고, 공개 뒤에는 `/api/`만 막는다. 검사 · 리포트 · 상담 화면은 `robots.txt`가 아니라 화면의 `noindex`로 뺀다(막아 버리면 검색 로봇이 그 표시를 읽지 못한다)
+  - 미리보기 그림은 미리 만들어 저장소에 둔다(빌드 때 그리지 않는다). 빌드 때 그리려면 한글 글꼴 파일을 저장소에 넣어야 해서다. 꽃 이름이나 서비스 이름이 바뀌면 스크립트를 다시 돌린다
+- 확인
+
+| 기준 | 결과 |
+|---|---|
+| 공개 화면 18개만 `sitemap.xml`에 | 18개(랜딩 · 유형 목록 · 유형 16). 공개로 빌드했을 때 `/`, `/types`, `/types/INFP`에는 `noindex`가 없고 대표 주소가 붙으며, `/result/*` · `/test` · `/chat` · `/chat/*` · `/privacy`는 `noindex`이고 대표 주소가 없다 |
+| 일반 공개 전에는 사이트 전체를 검색에서 뺀다 | 값 없이 빌드하면 `robots.txt`가 전체를 막고, 모든 화면에 `noindex, nofollow`, 그림 · 파일에도 `X-Robots-Tag` |
+| 유형 페이지 링크의 미리보기 | 머리에 제목 · 설명 · 그림(그 유형의 꽃) · 크기 · 대체 글이 실린다. **실제 메신저에서 뜨는 모습은 주소가 생긴 뒤 3-8에서 본다** |
+| 보안 머리가 모든 화면에 붙는다 | 화면 · 그림 · 없는 주소 모두. 허용하지 않은 곳의 스크립트 · 틀 · 요청 · 그림을 일부러 넣으면 넷 다 막힌다(점검 도구가 잡는 것도 같이 확인) |
+| 상담 화면에서 Turnstile이 막히지 않는다 | 빌드본 + API를 한 주소로 묶어(Tunnel이 할 일을 이 컴퓨터 안에서 흉내) 리포트 → 상담 → 위기 안내 카드 → 지우기까지 10개 확인 통과, 브라우저가 알린 문제 0건(실제 모델 호출 2번). 오류 · 한도 응답을 흉내 낸 17개 확인도 통과 |
+| 검사 · 리포트(API 없이) | 10개 확인 통과, 문제 0건. 개발 서버도 개발용 정책에서 문제 0건 |
+| 새 문구 · 상표 | 새 문구 없음. 미리보기 문구에 "MBTI" 없음(테스트) |
+| 화면은 여전히 미리 만들어진다 | 화면 수 그대로 + `robots.txt` · `sitemap.xml` · `manifest.webmanifest` · 아이콘 둘이 정적으로 더해졌다 |
+| `public/` 그림의 캐시 시간 | 캐릭터 · 꽃 · 장면 · 미리보기 · 아이콘 모두 `public, max-age=86400` |
+
+- 문서로 확인하고 **하지 않기로 한 것**
+  - **Cloudflare 오류 화면**(맥미니나 Tunnel이 멈췄을 때 보이는 영어 화면): 바꾸는 기능은 유료 플랜에만 있다(문서의 표: Free = No). 무료 플랜인 동안은 그대로 둔다. Tunnel이 끊기면 1033, 붙어 있는데 웹이 죽었으면 502가 보인다
+  - **서버 500 화면**(`/_global-error`): Next.js가 만든 영어 화면이고 바꾸는 방법이 문서에 없다. 화면을 미리 만들어 두므로 볼 일이 드물다. 화면을 그리다 난 오류는 지금처럼 한국어 화면(`error.tsx` · `global-error.tsx`)이 받는다
+  - **HSTS**: Cloudflare 화면에서 무료로 켤 수 있지만 켠 뒤에는 HTTPS를 끌 수 없다. 도메인이 붙고 HTTPS가 확인된 뒤 3-2에서 정한다
+- `bun run check` 통과(테스트 573개), 빌드 통과
+
 ### 3-4. 분석 수집
 
 - 근거: `user_flow_spec.md` §12, `chatbot_eval_plan.md` §5, P7
@@ -327,7 +360,8 @@ ingress:
 | `API_CLIENT_IP_HEADER=cf-connecting-ip` | API | Tunnel 뒤에서 방문자 주소 |
 | `API_DATA_DIR` | API | 카운터 파일 위치(릴리스 폴더 밖) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | 웹 **빌드** | 공개 값. 없으면 시험용 키로 빌드되어 운영 API가 받지 않는다 |
-| (새로) 사이트 주소 | 웹 **빌드** | 대표 주소 · `sitemap.xml` · 공유 미리보기에 쓴다. 3-3에서 더한다 |
+| `SITE_URL` | 웹 **빌드** | 대표 주소 · `sitemap.xml` · 공유 미리보기에 쓴다(3-3). 없으면 자리 주소로 빌드되고 검색에서 빠진다 |
+| `SITE_INDEXING` | 웹 **빌드** | `on`이면 검색 허용. 일반 공개를 승인받은 뒤에만(3-8) |
 | (3-6을 켜면) 캐시 비우기 토큰 | 배포 스크립트 | 그 권한만 가진 토큰 |
 
 ---
@@ -378,8 +412,10 @@ ingress:
 | 분석 방식(P7): 원칙 1의 문장을 고쳐도 되는지 | 사용자 · 3-4 전 |
 | 일반 공개 전의 접근 제한 방법(P5): Cloudflare Access의 무료 범위 · 스트림 통과 | 3-2에서 문서로 확인 |
 | HTML 캐시를 켤지(P6) | 3-6의 검증 결과로 |
-| CSP를 어디까지(P11) | 3-3에서 Next 문서로 |
-| 맥미니가 꺼졌을 때의 Cloudflare 오류 화면을 바꿀 수 있는지 | 3-3에서 문서로 확인 |
+| ~~CSP를 어디까지(P11)~~ | 3-3에서 정함: 받는 곳 · 보내는 곳을 묶는 정책(nonce 없음) |
+| 맥미니가 꺼졌을 때의 Cloudflare 오류 화면 | 3-3에서 확인: 유료 플랜에만 있다. 무료인 동안은 그대로 둔다. 유료로 올릴지는 사용자 |
+| HSTS를 켤지 | 3-2 (도메인 · HTTPS 확인 뒤) |
+| 공유 미리보기 그림 · 아이콘 검수(`docs/design/mockups/round3/06-share-preview.png`) | 사용자 · 3-8 전 |
 | 외부 감시 서비스 | 3-7 · 사용자 계정 |
 | 법률 검토를 맡길 곳과 일정 | 사용자 · 3-5 |
 | 상담 프롬프트 v2.8, 서비스 경로 평가 | 사용자 · 일반 공개 전(P16) |

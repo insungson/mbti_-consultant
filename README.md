@@ -95,7 +95,8 @@
 ### 🚧 진행 중 — 3단계 (맥미니 서버 + 출시 준비)
 - 계획서 `docs/plan/stage3_plan.md`: 항목 3-0(사용자 준비) ~ 3-8(출시 전 점검 · 일반 공개). 운영 서버는 지금 작업하는 맥미니다
 - ✅ 3-1 실행 구성 (2026-12-27): `deploy/` — 릴리스 폴더(`/opt/ptype`)에 꺼내 설치 · 검사 · 빌드 · 시운전한 뒤 바꾸는 배포(`deploy/release.sh`), 되돌리기(`deploy/rollback.sh`), 부팅할 때 뜨고 죽으면 다시 뜨는 launchd 서비스(웹 · API · 다시 띄우기 · 로그 정리), 서비스 전용 계정, `127.0.0.1` 전용. 관리자 권한 없이 내 계정 영역에서 돌려 확인했다(배포 · 되돌리기 · 고장 낸 릴리스의 자동 되돌리기 · 다시 뜨기 · 로그에 본문 없음). **운영 등록(`sudo`)과 재부팅 확인은 사용자 몫** — `deploy/README.md` §2
-- ⬜ 3-2 Tunnel 연결 · 스트리밍 확인(도메인 필요) ~ 3-8
+- ✅ 3-3 웹 마무리 (2026-12-27): `robots.txt` · `sitemap.xml`(공개 화면 18개) · 대표 주소 · 공유 미리보기 그림 17장 · 아이콘 · 홈 화면 정보, 보안 머리(CSP 등), `public/` 그림 캐시. 일반 공개 전에는 사이트 전체가 검색에서 빠진다(`SITE_INDEXING=on`으로 빌드해야 열린다). 그림 검토: `docs/design/mockups/round3/06-share-preview.png`
+- ⬜ 3-2 Tunnel 연결 · 스트리밍 확인(도메인 대기), 3-4 ~ 3-8
 
 ---
 
@@ -223,7 +224,7 @@ const starters = await listStarterQuestions("career");
 |------|------|------|
 | **1단계 · 웹 검사·리포트** | 모노레포 뼈대(`apps/web`, `packages/core`) + Next.js(TypeScript/Tailwind), 디자인 토큰·글꼴·공통 부품, 랜딩, 60문항 검사, 결과 리포트·공유. API 없이 동작 | 구현 완료 · 검토 대기 (1-1 ~ 1-6, `docs/plan/stage1_plan.md`) |
 | **2단계 · API 서버 + 상담** | `apps/api`(Hono · bun, `/v1` + OpenAPI), `/v1/chat` 스트리밍, 사용 한도, 봇 차단(Turnstile), 채팅 UI | 2-1 ~ 2-7 완료 · 검토 대기. Tunnel 스트리밍 확인은 3단계로 넘김 (`docs/plan/stage2_plan.md`) |
-| **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 3-1(실행 구성) 구현 · 연습 확인 완료, 운영 등록은 사용자 몫. 3-2 이후 시작 전 (`docs/plan/stage3_plan.md`) |
+| **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 3-1(실행 구성) · 3-3(검색 · 공유 미리보기 · 보안 머리) 구현 완료. 3-1의 운영 등록은 사용자 몫, 3-2는 도메인 대기 (`docs/plan/stage3_plan.md`) |
 | **4~6단계 · 앱(KMP) · 커뮤니티 · 유료** | 1~3단계가 모두 끝난 뒤 계획. 그 전까지는 넘어가기 쉽게 만드는 규칙만 지킨다(architecture.md §6) | 1~3단계 뒤 |
 
 ---

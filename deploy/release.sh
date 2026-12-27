@@ -58,6 +58,8 @@ say "3/5 빌드"
 (
   load_env_file "$PTYPE_BUILD_ENV_FILE"
   [ -n "${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}" ] || say "  알림: 사이트 키가 없어 시험용 키로 빌드합니다. 운영 API 는 그 토큰을 받지 않습니다 ($PTYPE_BUILD_ENV_FILE)"
+  [ -n "${SITE_URL:-}" ] || say "  알림: 대표 주소(SITE_URL)가 없어 자리 주소로 빌드합니다. 공유 미리보기 그림의 주소가 맞지 않습니다"
+  if [ "${SITE_INDEXING:-}" = on ]; then say "  검색 허용(SITE_INDEXING=on)으로 빌드합니다"; else say "  검색에서 뺀 채로 빌드합니다(일반 공개 전)"; fi
   NEXT_DEPLOYMENT_ID="$id" NEXT_TELEMETRY_DISABLED=1 bun run build > "$dir/build.log" 2>&1
 ) || {
   tail -40 "$dir/build.log" >&2

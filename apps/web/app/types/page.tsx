@@ -5,10 +5,13 @@ import { FlowerCircle, TypeChip } from "@/components/Flower";
 import { Footer } from "@/components/Footer";
 import { TYPE_CODES, flowCopy, getFlower, getSeason, type Season } from "@/lib/content";
 import { typePath } from "@/lib/resultView";
+import { sharePreview } from "@/lib/site";
 
 // 16가지 꽃 목록: 둘러보기 + 내 유형 고르기 (user_flow_spec §3 · §7.2, 시안 round3/03)
 // 꽃을 누르면 그 유형의 공개 페이지로 가고, 거기서 [이 유형으로 보기]로 내 유형을 정한다.
-export const metadata: Metadata = { title: flowCopy.landing.typesCard.title, description: flowCopy.selfSelect.body };
+const title = flowCopy.landing.typesCard.title;
+const description = flowCopy.selfSelect.body;
+export const metadata: Metadata = { title, description, ...sharePreview({ title, description, path: "/types" }) };
 
 // 계절 · 꽃은 크기와 모습이 모두 같다. 순서는 꽃 파일의 순서(봄 → 여름 → 가을 → 겨울)를 따른다
 const SEASONS: Season[] = ["spring", "summer", "autumn", "winter"];

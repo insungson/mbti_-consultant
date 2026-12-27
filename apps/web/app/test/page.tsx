@@ -4,10 +4,12 @@ import type { AxisKey, QuestionsFile, ScoringFile } from "@repo/core/assessment"
 import type { Metadata } from "next";
 import { TestFlow } from "@/components/test/TestFlow";
 import { flowCopy } from "@/lib/content";
+import { NO_INDEX } from "@/lib/site";
 
 // 검사 (design_spec §5.2 · §5.3, user_flow_spec §5 · §6, 시안 round2/03 · round3/02)
 // 채점은 브라우저에서 한다(API 없음). 화면과 채점에 필요한 필드만 넘긴다.
-export const metadata: Metadata = { title: flowCopy.landing.startButton };
+// 검색에는 올리지 않는다(stage3_plan.md P12)
+export const metadata: Metadata = { title: flowCopy.landing.startButton, robots: NO_INDEX };
 
 const source = questionsJson as QuestionsFile;
 const questionsFile: QuestionsFile = {

@@ -14,6 +14,7 @@ import {
 import { PERSONA_IDS, isPersonaId } from "@/lib/chatStorage";
 import { flowCopy } from "@/lib/content";
 import { counselorOf } from "@/lib/reportSections";
+import { NO_INDEX } from "@/lib/site";
 
 // 상담사와의 대화 (user_flow_spec §8 ~ §10). 상담사 셋을 미리 만들어 둔다.
 // 주소 뒤의 값(?starter= · ?partner=)과 기기에 저장된 값은 브라우저에서 읽는다 — 화면 자체는 누구에게나 같다.
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/chat/[personaId]"
   if (!isPersonaId(personaId)) return {};
   const { name, label } = counselorOf(personaId);
   // 대화 화면은 사람마다 내용이 달라 검색에 올릴 것이 없다
-  return { title: `${name} · ${label}`, robots: { index: false } };
+  return { title: `${name} · ${label}`, robots: NO_INDEX };
 }
 
 export default async function ChatPersonaPage({ params }: PageProps<"/chat/[personaId]">) {

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "prepare:web": "bun scripts/prepare.ts",
+    "share-images": "bun scripts/build_share_images.ts",
     "predev": "bun scripts/prepare.ts",
     "dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
     "prebuild": "bun scripts/prepare.ts",
