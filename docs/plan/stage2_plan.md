@@ -658,6 +658,8 @@ SSE 이벤트 (형식은 `architecture.md` §6.2 규칙 2로 고정)
 
 ## 7. 3단계로 넘길 것 (미리 적어 둠)
 
+> 2026-12-27: 아래 내용은 `docs/plan/stage3_plan.md`로 옮겨 항목으로 나눴다. 임시 Tunnel(Quick Tunnel)은 SSE를 지원하지 않아, 첫 줄의 스트리밍 확인은 도메인을 붙인 뒤에 한다(같은 문서 §0.2 · 3-2).
+
 - **2단계 완료 기준 5를 여기서 먼저 한다**(2026-12-27 넘김): Tunnel을 거친 스트리밍이 조각으로 오는지(§2 2-7의 잣대 — 응답을 읽으며 덩어리 수 · 덩어리 사이 간격 · 시간의 25 · 50 · 75%까지 온 이벤트 수를 재고, API에서 바로 받을 때의 값과 견준다. 기준 값: 덩어리 128 ~ 137개, 간격 가운데 값 14ms). 묶여서 오면 Cloudflare 쪽 압축 · 버퍼링 설정을 본다(API는 이미 `no-transform` · `X-Accel-Buffering: no`를 붙인다)
 - 맥미니 실행 방식, Tunnel의 경로 나누기(`/api/*` → API), 환경변수 두는 곳. 웹과 API 사이에 다른 프록시를 두면 스트림을 압축하지 않게 한다(2-7에서 Next 개발 서버가 묶는 것을 봤다)
 - 운영 환경변수: `NODE_ENV=production`, `SESSION_SECRET`(32자 이상의 무작위 값. 바꾸면 그날의 사용 한도 기록이 처음부터 시작한다), `TURNSTILE_SECRET_KEY`(실제 키), `API_CLIENT_IP_HEADER=cf-connecting-ip`(Tunnel 뒤에서 방문자 주소), `API_DATA_DIR`(카운터 파일 위치)

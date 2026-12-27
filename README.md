@@ -45,6 +45,7 @@
 | `docs/plan/architecture.md` | 시스템 아키텍처 — 웹(Next.js)·API 서버(Hono)를 맥미니 홈서버 + Cloudflare Tunnel로 운영, 원칙·저장소 구조·단계별 완료 기준·앱 대비 규칙 (1~3단계 확정) |
 | `docs/plan/stage1_plan.md` | 1단계 계획서 — 모노레포 뼈대 · `packages/core` · 채점 테스트 · 웹 뼈대 · 랜딩 · 검사 · 리포트 항목과 완료 기준 (2026-12-25, 1-1 ~ 1-6 구현 완료 · 검토 대기) |
 | `docs/plan/stage2_plan.md` | 2단계 계획서 — API 서버(Hono) · 상담 스트리밍 · 사용 한도 · 봇 차단 · 상담 화면 항목(2-0 ~ 2-7), API 계약 초안, 완료 기준 (2026-12-25 작성, **2-1 ~ 2-7 완료 · Tunnel 스트리밍 확인은 3단계로 넘김**) |
+| `docs/plan/stage3_plan.md` | 3단계 계획서 — 맥미니 실행 구성(launchd · 릴리스 폴더) · Cloudflare Tunnel 연결과 스트리밍 확인 · 검색과 공유와 보안 머리 · 분석 수집 · `/privacy`와 법률 검토 자료 · 감시와 운영 문서 · 출시 전 점검(3-0 ~ 3-8), 제안 P1 ~ P16, 완료 기준 12개 (2026-12-27 초안, **사용자 검토 대기**) |
 | `docs/plan/chatbot_spec.md` | 챗봇 설계서 — 응답 구조·캐릭터 시트·금지선·위기 대응·평가 시나리오 |
 | `docs/plan/chatbot_eval_plan.md` | 상담 품질 평가·개선 계획 — 평가 단계(L0~L4), 버전 올리는 기준(안전 관문), 아키텍처 결정 뒤 정할 것 |
 | `evals/chatbot/` | 상담 평가 세트 원본 — 시나리오 44개(`scenarios.json`), 채점표(`rubric.json`), 돌리는 법·결과 형식(`README.md`) |
@@ -92,7 +93,7 @@
 - ➡️ 완료 기준 5(Tunnel을 거친 스트리밍)는 3단계 첫 항목으로 넘김 (2026-12-27 결정)
 
 ### ⬜ 미착수 — 3단계
-- 맥미니 서버 구성(도메인 · Cloudflare Tunnel) · 출시 준비 (3단계)
+- 맥미니 서버 구성(도메인 · Cloudflare Tunnel) · 출시 준비 (3단계). 계획서 `docs/plan/stage3_plan.md` 초안을 썼고(2026-12-27) 검토를 기다린다: 항목 3-0(사용자 준비) ~ 3-8(출시 전 점검 · 일반 공개)
 
 ---
 
@@ -220,7 +221,7 @@ const starters = await listStarterQuestions("career");
 |------|------|------|
 | **1단계 · 웹 검사·리포트** | 모노레포 뼈대(`apps/web`, `packages/core`) + Next.js(TypeScript/Tailwind), 디자인 토큰·글꼴·공통 부품, 랜딩, 60문항 검사, 결과 리포트·공유. API 없이 동작 | 구현 완료 · 검토 대기 (1-1 ~ 1-6, `docs/plan/stage1_plan.md`) |
 | **2단계 · API 서버 + 상담** | `apps/api`(Hono · bun, `/v1` + OpenAPI), `/v1/chat` 스트리밍, 사용 한도, 봇 차단(Turnstile), 채팅 UI | 2-1 ~ 2-7 완료 · 검토 대기. Tunnel 스트리밍 확인은 3단계로 넘김 (`docs/plan/stage2_plan.md`) |
-| **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 확정 |
+| **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 계획서 초안 · 검토 대기 (`docs/plan/stage3_plan.md`) |
 | **4~6단계 · 앱(KMP) · 커뮤니티 · 유료** | 1~3단계가 모두 끝난 뒤 계획. 그 전까지는 넘어가기 쉽게 만드는 규칙만 지킨다(architecture.md §6) | 1~3단계 뒤 |
 
 ---
