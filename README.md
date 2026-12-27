@@ -43,6 +43,7 @@
 | 파일 | 내용 |
 |------|------|
 | `docs/plan/architecture.md` | 시스템 아키텍처 — 웹(Next.js)·API 서버(Hono)를 맥미니 홈서버 + Cloudflare Tunnel로 운영, 원칙·저장소 구조·단계별 완료 기준·앱 대비 규칙 (1~3단계 확정) |
+| `docs/plan/privacy_review.md` | 개인정보 안내의 사실 확인표(문장 ↔ 근거 코드 · 테스트 · 공식 문서) · 법률 검토에 가져갈 질문 목록 · 사용자가 정할 것 (2026-12-27, 초안) |
 | `docs/plan/stage1_plan.md` | 1단계 계획서 — 모노레포 뼈대 · `packages/core` · 채점 테스트 · 웹 뼈대 · 랜딩 · 검사 · 리포트 항목과 완료 기준 (2026-12-25, 1-1 ~ 1-6 구현 완료 · 검토 대기) |
 | `docs/plan/stage2_plan.md` | 2단계 계획서 — API 서버(Hono) · 상담 스트리밍 · 사용 한도 · 봇 차단 · 상담 화면 항목(2-0 ~ 2-7), API 계약 초안, 완료 기준 (2026-12-25 작성, **2-1 ~ 2-7 완료 · Tunnel 스트리밍 확인은 3단계로 넘김**) |
 | `docs/plan/stage3_plan.md` | 3단계 계획서 — 맥미니 실행 구성(launchd · 릴리스 폴더) · Cloudflare Tunnel 연결과 스트리밍 확인 · 검색과 공유와 보안 머리 · 분석 수집 · `/privacy`와 법률 검토 자료 · 감시와 운영 문서 · 출시 전 점검(3-0 ~ 3-8), 제안 P1 ~ P16, 완료 기준 12개 (2026-12-27 초안, **사용자 검토 대기**) |
@@ -98,7 +99,8 @@
 - ✅ 3-1 실행 구성 (2026-12-27): `deploy/` — 릴리스 폴더(`/opt/ptype`)에 꺼내 설치 · 검사 · 빌드 · 시운전한 뒤 바꾸는 배포(`deploy/release.sh`), 되돌리기(`deploy/rollback.sh`), 부팅할 때 뜨고 죽으면 다시 뜨는 launchd 서비스(웹 · API · 다시 띄우기 · 로그 정리), 서비스 전용 계정, `127.0.0.1` 전용. 관리자 권한 없이 내 계정 영역에서 돌려 확인했다(배포 · 되돌리기 · 고장 낸 릴리스의 자동 되돌리기 · 다시 뜨기 · 로그에 본문 없음). **운영 등록(`sudo`)과 재부팅 확인은 사용자 몫** — `deploy/README.md` §2
 - ✅ 3-3 웹 마무리 (2026-12-27): `robots.txt` · `sitemap.xml`(공개 화면 18개) · 대표 주소 · 공유 미리보기 그림 17장 · 아이콘 · 홈 화면 정보, 보안 머리(CSP 등), `public/` 그림 캐시. 일반 공개 전에는 사이트 전체가 검색에서 빠진다(`SITE_INDEXING=on`으로 빌드해야 열린다). 그림 검토: `docs/design/mockups/round3/06-share-preview.png`
 - ✅ 3-4 분석 수집 (2026-12-27): 이벤트 12종을 우리 API가 날짜별 횟수로만 센다(`POST /api/v1/events`, 정의 `packages/core/src/analytics`). 기기 id · 주소 · 쿠키 · 내용 없음. 보는 명령 `deploy/events.sh`(개발: `bun run events`). 검사 · 리포트는 API가 없어도 그대로 동작한다
-- ⬜ 3-2 Tunnel 연결 · 스트리밍 확인(도메인 대기), 3-5 ~ 3-8
+- 🟡 3-5 개인정보 안내 (2026-12-27): `/privacy` 본문 초안(`data/privacy.json`)과 법률 검토 자료(`docs/plan/privacy_review.md`: 데이터 흐름 · 문장 35개의 사실 확인표 · 질문 10개). **법률 검토 · 운영자와 문의처는 사용자 몫** — 그 전에는 초안 알림이 뜨고 검색에서 빠진다
+- ⬜ 3-2 Tunnel 연결 · 스트리밍 확인(도메인 대기), 3-6 ~ 3-8
 
 ---
 
@@ -226,7 +228,7 @@ const starters = await listStarterQuestions("career");
 |------|------|------|
 | **1단계 · 웹 검사·리포트** | 모노레포 뼈대(`apps/web`, `packages/core`) + Next.js(TypeScript/Tailwind), 디자인 토큰·글꼴·공통 부품, 랜딩, 60문항 검사, 결과 리포트·공유. API 없이 동작 | 구현 완료 · 검토 대기 (1-1 ~ 1-6, `docs/plan/stage1_plan.md`) |
 | **2단계 · API 서버 + 상담** | `apps/api`(Hono · bun, `/v1` + OpenAPI), `/v1/chat` 스트리밍, 사용 한도, 봇 차단(Turnstile), 채팅 UI | 2-1 ~ 2-7 완료 · 검토 대기. Tunnel 스트리밍 확인은 3단계로 넘김 (`docs/plan/stage2_plan.md`) |
-| **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 3-1(실행 구성) · 3-3(검색 · 공유 미리보기 · 보안 머리) · 3-4(분석 횟수) 구현 완료. 3-1의 운영 등록은 사용자 몫, 3-2는 도메인 대기 (`docs/plan/stage3_plan.md`) |
+| **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 3-1(실행 구성) · 3-3(검색 · 공유 미리보기 · 보안 머리) · 3-4(분석 횟수) 구현 완료, 3-5(개인정보 안내) 초안 완료. 3-1의 운영 등록 · 3-5의 법률 검토는 사용자 몫, 3-2는 도메인 대기 (`docs/plan/stage3_plan.md`) |
 | **4~6단계 · 앱(KMP) · 커뮤니티 · 유료** | 1~3단계가 모두 끝난 뒤 계획. 그 전까지는 넘어가기 쉽게 만드는 규칙만 지킨다(architecture.md §6) | 1~3단계 뒤 |
 
 ---

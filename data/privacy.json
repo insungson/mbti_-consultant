@@ -1,0 +1,126 @@
+{
+  "_meta": {
+    "version": "0.1.0",
+    "updatedAt": "2026-12-27",
+    "status": "draft",
+    "description": "개인정보 안내(/privacy) 본문. 쉬운 말로 쓴 초안이다. 문장마다 근거가 되는 코드 · 테스트 · 공식 문서는 docs/plan/privacy_review.md 의 사실 확인표에 있다(문장의 id 로 짝짓는다).",
+    "note": "status 는 draft(법률 검토 전) 또는 reviewed(검토 결과 반영). draft 인 동안 화면 맨 위에 draftNotice 가 뜨고 검색에서 빠진다. reviewed 로 바꾸려면 contact 의 operator · email 이 채워져 있어야 한다(테스트). 코드나 운영 구성이 바뀌어 문장이 사실과 달라지면 문장과 사실 확인표를 같이 고친다.",
+    "placeholders": "{historyMax} 서버로 보내는 최근 메시지 수(data/chat-limits.json history.maxMessages), {sessionMinutes} 봇 확인 통과 표시의 유효 시간(session.ttlSeconds ÷ 60), {logDays} 요청 기록 보관 일수(facts.logRetentionDays), {restart} · {retake} · {clear} · {share} 화면의 버튼 이름(data/flow-copy.json)",
+    "changes": "0.1.0 (2026-12-27): 초안. 근거: docs/plan/stage3_plan.md 3-5."
+  },
+  "facts": {
+    "logRetentionDays": 14,
+    "cloudflareDocsCheckedAt": "2026-12-27"
+  },
+  "title": "개인정보 안내",
+  "updatedLabel": "{date} 기준",
+  "draftNotice": "법률 검토를 받기 전의 초안이에요. 검토가 끝나면 내용이 달라질 수 있어요.",
+  "summary": {
+    "title": "한눈에 보기",
+    "items": [
+      { "id": "summary-1", "text": "회원 가입이 없어요. 이름 · 연락처 · 이메일을 받지 않아요." },
+      { "id": "summary-2", "text": "검사 답변과 결과, 상담 대화는 지금 쓰는 기기에만 저장돼요." },
+      { "id": "summary-3", "text": "AI 상담을 할 때만 대화 내용이 서버를 거쳐 외부 AI 서비스(Cloudflare)로 전달돼요. 서버에는 대화 내용을 남기지 않아요." }
+    ]
+  },
+  "sections": [
+    {
+      "id": "none",
+      "title": "받지 않는 것",
+      "items": [
+        { "id": "none-1", "text": "회원 가입과 로그인이 없어요. 이름, 연락처, 이메일, 생년월일을 묻지 않아요." },
+        { "id": "none-2", "text": "광고를 싣지 않고, 광고나 추적에 쓰는 외부 도구를 넣지 않았어요." },
+        { "id": "none-3", "text": "이 서비스는 쿠키를 만들지 않아요. 다만 사이트를 지켜 주는 Cloudflare가 봇을 막는 데 필요한 쿠키를 둘 수 있어요." }
+      ]
+    },
+    {
+      "id": "device",
+      "title": "이 기기에 저장되는 것",
+      "lead": "아래 내용은 서버가 아니라 지금 쓰는 브라우저 안에 저장돼요. 다른 기기나 다른 브라우저에서는 보이지 않아요.",
+      "entries": [
+        { "id": "device-progress", "storageKey": "ptype.progress", "what": "검사 중인 답변", "why": "하던 검사를 이어서 하려고 저장해요.", "remove": "결과가 나오면 지워져요. [{restart}]를 눌러도 지워져요." },
+        { "id": "device-result", "storageKey": "ptype.result", "what": "검사 결과 (유형과 성향 비율)", "why": "리포트를 다시 보고, 상담사가 내 유형에 맞춰 이야기하려고 저장해요.", "remove": "[{retake}]를 하면 새 결과로 바뀌어요." },
+        { "id": "device-chat", "storageKey": "ptype.chat.*", "what": "상담 대화 (상담사마다 따로)", "why": "이어서 이야기하려고 저장해요.", "remove": "대화 화면의 [{clear}]로 지워요." },
+        { "id": "device-consent", "storageKey": "ptype.chatConsent", "what": "상담 전 확인 (만 14세 이상인지 고른 것과 고른 때)", "why": "같은 안내를 다시 묻지 않으려고 저장해요.", "remove": "브라우저 설정에서 이 사이트의 데이터를 지우면 없어져요." },
+        { "id": "device-id", "storageKey": "ptype.deviceId", "what": "익명 기기 번호 (무작위로 만든 값)", "why": "하루 상담 횟수를 세는 데만 써요. 이 번호로 누구인지 알 수는 없어요.", "remove": "브라우저 설정에서 이 사이트의 데이터를 지우면 없어져요." },
+        { "id": "device-session", "storageKey": "ptype.testSession", "what": "이 탭에서 검사하던 중이라는 표시", "why": "탭을 닫았다 다시 왔을 때만 이어서 할지 물으려고 둬요.", "remove": "탭을 닫으면 사라져요." }
+      ],
+      "items": [
+        { "id": "device-all", "text": "한꺼번에 지우려면 브라우저 설정에서 이 사이트의 데이터를 지우면 돼요." },
+        { "id": "device-shared", "text": "여럿이 같이 쓰는 기기라면 쓰고 난 뒤에 지워 주세요. 같은 브라우저를 쓰는 사람이 결과와 대화를 볼 수 있어요." }
+      ]
+    },
+    {
+      "id": "test",
+      "title": "검사와 리포트",
+      "items": [
+        { "id": "test-1", "text": "검사 답변은 서버로 보내지 않아요. 채점은 브라우저 안에서 해요." },
+        { "id": "test-2", "text": "리포트는 유형마다 미리 써 둔 글이에요. 내 답변을 보고 새로 만드는 글이 아니에요." },
+        { "id": "test-3", "text": "[{share}]로 보내는 링크에는 유형 코드만 들어 있어요. 내 답변과 성향 비율은 담기지 않아요." }
+      ]
+    },
+    {
+      "id": "chat",
+      "title": "AI 상담을 할 때",
+      "items": [
+        { "id": "chat-1", "text": "메시지를 보내면 이번 메시지, 그 상담사와 나눈 최근 대화(메시지 {historyMax}개까지), 내 유형 코드가 서비스 서버로 가요. 상대 유형을 알려 준 대화라면 상대 유형 코드도 같이 가요." },
+        { "id": "chat-2", "text": "서버는 여기에 상담 지침을 붙여 Cloudflare의 AI 서비스(Workers AI)로 보내고, 받은 답변을 화면으로 전해요." },
+        { "id": "chat-3", "text": "서버는 대화 내용을 저장하지 않아요. 서버 기록에도 내용을 남기지 않아요." },
+        { "id": "chat-4", "text": "Cloudflare는 Workers AI로 처리한 내용을 AI 학습에 쓰지 않고, 요청을 처리한 뒤에는 보관하지 않는다고 밝히고 있어요." },
+        { "id": "chat-5", "text": "Cloudflare는 미국 회사예요. 대화 내용이 우리나라 밖에서 처리될 수 있어요." },
+        { "id": "chat-6", "text": "그래서 이름 · 연락처 · 주소 · 학교처럼 나를 알아볼 수 있는 정보는 대화에 적지 말아 주세요." }
+      ]
+    },
+    {
+      "id": "server",
+      "title": "서버에 남는 것",
+      "items": [
+        { "id": "server-1", "text": "요청 기록: 요청마다 시각, 어떤 기능인지, 성공했는지, 걸린 시간을 남겨요. 상담 요청에는 상담사 종류와 답변 길이도 남겨요. 대화 내용, 기기 번호, 접속 주소(IP)는 남기지 않아요. {logDays}일이 지나면 지워요." },
+        { "id": "server-2", "text": "상담 횟수: 하루 상담 횟수를 지키려고 기기 번호와 접속 주소를 알아볼 수 없는 값으로 바꿔 횟수만 세요. 이 값은 날마다 다르게 만들어서 다른 날의 기록과 이어지지 않아요. 날이 지난 기록은 지워요." },
+        { "id": "server-3", "text": "이용 통계: 검사를 시작하고 끝낸 횟수, 나온 유형, 리포트에서 본 부분, 공유 버튼을 누른 횟수, 상담을 이용한 횟수 같은 것을 날짜별 숫자로만 세요. 누가 했는지는 남기지 않아요." },
+        { "id": "server-4", "text": "요청이 한꺼번에 몰리는 것을 막으려고 접속 주소를 알아볼 수 없는 값으로 바꿔 1분 동안 기억해요. 파일로 저장하지는 않아요." }
+      ]
+    },
+    {
+      "id": "bot",
+      "title": "사람인지 확인하기",
+      "items": [
+        { "id": "bot-1", "text": "AI 상담에서 메시지를 보낼 때, 자동 프로그램이 아닌지 확인하려고 Cloudflare의 Turnstile을 써요." },
+        { "id": "bot-2", "text": "이때 Cloudflare가 접속 주소(IP)와 브라우저 정보를 확인해요. Cloudflare는 이 정보를 사람을 알아보거나 따라다니는 데 쓰지 않고, 봇을 가려내고 그 기능을 다듬는 데 쓴다고 밝히고 있어요." },
+        { "id": "bot-3", "text": "대화에 쓴 글은 이 확인에 쓰이지 않아요." },
+        { "id": "bot-4", "text": "확인을 통과하면 {sessionMinutes}분 동안 쓰는 통과 표시를 받아요. 이 표시는 기기에 저장하지 않아서 화면을 닫으면 사라져요." }
+      ]
+    },
+    {
+      "id": "network",
+      "title": "사이트에 닿는 길",
+      "items": [
+        { "id": "network-1", "text": "이 사이트의 모든 접속은 Cloudflare의 네트워크를 거쳐 서버에 닿아요. 이 과정에서 Cloudflare가 접속 주소(IP) 같은 접속 정보를 처리해요." }
+      ]
+    },
+    {
+      "id": "minor",
+      "title": "만 14세 미만이라면",
+      "items": [
+        { "id": "minor-1", "text": "AI 상담은 만 14세 이상만 이용할 수 있어요. 상담에 처음 들어올 때 직접 골라요. 나이를 확인하는 서류나 정보는 받지 않아요." },
+        { "id": "minor-2", "text": "만 14세 미만을 고르면 이 기기에서는 AI 상담이 열리지 않고, 대화가 서버로 가지 않아요. 검사와 리포트는 그대로 볼 수 있어요." }
+      ]
+    },
+    {
+      "id": "changes",
+      "title": "이 안내가 바뀌면",
+      "items": [
+        { "id": "changes-1", "text": "내용이 바뀌면 이 화면에서 바뀐 날짜와 함께 알려요." }
+      ]
+    }
+  ],
+  "contact": {
+    "title": "문의",
+    "body": "궁금한 점이나 요청이 있으면 아래로 알려 주세요.",
+    "operatorLabel": "운영자",
+    "emailLabel": "이메일",
+    "operator": "",
+    "email": ""
+  },
+  "homeButton": "홈으로"
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/Button";
 import { Notice } from "@/components/Notice";
@@ -138,6 +139,10 @@ function ConsentNotice() {
           </li>
         ))}
       </ol>
+      {/* 고르기 전에 자세한 안내를 읽을 수 있게 한다 (stage3_plan.md 3-5) */}
+      <Link href="/privacy" className="inline-flex min-h-touch-min items-center self-start text-caption text-text-sub underline underline-offset-2">
+        {flowCopy.landing.privacyLink}
+      </Link>
       <div className="mt-auto flex flex-col gap-2.5 pt-3">
         <Button size="inline" onClick={() => choose("14plus")}>
           {chatNotice.adultButton}
