@@ -341,6 +341,51 @@
           "role",
           "content"
         ]
+      },
+      "EventRequest": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "test_start",
+              "test_page_reached",
+              "tiebreak_shown",
+              "test_complete",
+              "type_self_selected",
+              "report_section_view",
+              "share_click",
+              "chat_cta_click",
+              "chat_consent",
+              "chat_message_sent",
+              "crisis_card_shown",
+              "chat_error"
+            ],
+            "description": "이벤트 이름. 정해진 것만 받는다"
+          },
+          "props": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "example": {
+              "page": 3
+            },
+            "description": "이벤트마다 정해진 속성. 값은 정해진 몇 가지 중 하나여야 한다(유형 코드 · 상담사 id · 섹션 id · 쪽 번호 등). 빠졌거나 남는 속성, 목록에 없는 값이면 invalid_request 다"
+          }
+        },
+        "required": [
+          "event"
+        ],
+        "additionalProperties": false
       }
     },
     "parameters": {}
@@ -569,6 +614,61 @@
           },
           "503": {
             "description": "제공자에 연결하지 못함 (provider_unavailable). 다시 보내면 된다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events": {
+      "post": {
+        "operationId": "postEvent",
+        "summary": "분석 이벤트를 하나 센다",
+        "description": "서버에는 날짜 · 이벤트 이름 · 속성 값마다의 횟수만 남는다. 기기 id · 세션 토큰은 보내지 않는다. 보내는 쪽은 실패해도 다시 보내지 않고 화면을 멈추지 않는다.",
+        "tags": [
+          "events"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "셌다 (본문 없음)"
+          },
+          "400": {
+            "description": "정해진 이벤트가 아님 (invalid_request)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "너무 자주 보냄 (rate_limited, scope burst). 이 이벤트는 세지 않았다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "서버 오류",
             "content": {
               "application/json": {
                 "schema": {

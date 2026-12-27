@@ -339,6 +339,8 @@ flowchart TD
 
 내용 없이 **이벤트 이름과 최소 속성만** 남긴다.
 
+> 구현(2026-12-27, `stage3_plan.md` 3-4): 우리 API가 **날짜별 횟수만** 센다(`POST /api/v1/events`). 이름과 값의 목록은 `packages/core/src/analytics`에 있고, 아래 표를 고치면 그 파일과 `apps/web/lib/track.ts`를 같이 고친다. 속성 값은 모두 정해진 목록 중 하나다(`axes`는 1 ~ 4, `page`는 1 ~ 10).
+
 | 이벤트 | 속성 | 보는 것 |
 |---|---|---|
 | `test_start` | — | 유입 |

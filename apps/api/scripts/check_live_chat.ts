@@ -9,6 +9,7 @@ import { parseSSE } from "@repo/core/sse";
 import { API_BASE, createApp } from "../src/app";
 import { ConfigError, loadConfig } from "../src/config";
 import { chatLimits } from "../src/limits";
+import { createEventCounter } from "../src/events";
 import { createSessionSigner } from "../src/session";
 import { createUsageLimiter } from "../src/usage";
 
@@ -41,6 +42,8 @@ const app = createApp({
     now,
   }),
   issueLimit: () => ({ ok: true }),
+  events: createEventCounter({ path: ":memory:", now }),
+  eventLimit: () => ({ ok: true }),
   log: (line) => logLines.push(line),
 });
 const DEVICE = crypto.randomUUID();

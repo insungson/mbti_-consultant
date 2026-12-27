@@ -487,7 +487,7 @@
 | 1 | 채점 골든 케이스 통과 | `bun test` |
 | 2 | 기존 점검 스크립트 통과 | `python3 scripts/check_report_copy.py data/profiles.json`, `python3 scripts/check_chat_replies.py --examples` |
 | 3 | 문항 버전이 바뀌면 진행 기록을 버리고 안내 | `bun test` + 화면에서 직접 |
-| 4 | 검사 · 리포트가 API를 부르지 않음 | `next build` 결과가 모두 정적, 브라우저 네트워크 기록에 API 호출 없음 |
+| 4 | 검사 · 리포트가 API를 부르지 않음 | `next build` 결과가 모두 정적, 브라우저 네트워크 기록에 API 호출 없음 (**2026-12-27**: 3단계 3-4부터 분석 이벤트(`POST /api/v1/events`)는 부른다. 기준은 "API가 없어도 동작한다"로 읽는다 — `stage3_plan.md` 3-4) |
 | 5 | 평가한 프롬프트가 그대로 | `--dry-run` 결과가 옮기기 전과 같음(1-1) |
 | 6 | 전체 흐름 | 모바일 폭에서 검사 → 동점 질문 → 결과 → 공유 → 유형 페이지 → 다시 검사 |
 

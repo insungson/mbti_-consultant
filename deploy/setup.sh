@@ -79,8 +79,11 @@ prepare() {
   for file in "$PTYPE_ROOT" "$PTYPE_ROOT/releases" "$PTYPE_ROOT/bin" "$PTYPE_CONTROL_DIR"; do
     own "$OWNER" "$group" 755 "$file"
   done
-  # 서비스 계정이 쓰는 곳: 카운터(남이 못 본다) · 로그(관리자 그룹이 읽는다) · 실행 중 파일
-  own "$PTYPE_USER" "$PTYPE_USER" 700 "$PTYPE_DATA_DIR"
+  # 서비스 계정이 쓰는 곳: 카운터 · 로그(관리자 그룹이 읽는다) · 실행 중 파일
+  # 카운터 폴더는 관리자 그룹이 들어갈 수 있게 한다. 그 안의 사용 한도 카운터(usage.sqlite)는 서비스 계정만 읽고(600, 서버가 정한다),
+  # 분석 이벤트 카운터(events.sqlite)는 숫자뿐이라 관리자 그룹이 읽는다(640, deploy/events.sh)
+  own "$PTYPE_USER" admin 750 "$PTYPE_DATA_DIR"
+  if [ -e "$PTYPE_DATA_DIR/events.sqlite" ]; then own "$PTYPE_USER" admin 640 "$PTYPE_DATA_DIR/events.sqlite"; fi
   own "$PTYPE_USER" admin 750 "$PTYPE_LOG_DIR"
   own "$PTYPE_USER" "$PTYPE_USER" 755 "$PTYPE_RUN_DIR"
   for file in api.log web.log; do

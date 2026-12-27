@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { getPromptVersion, listRequiredEnv, prepareAdvice, streamAdvice } from "@repo/core/chatbot";
 import { API_BASE, createApp } from "./app";
 import { ConfigError, loadConfig, type Config } from "./config";
+import { createEventCounter } from "./events";
 import { chatLimits } from "./limits";
 import { createSessionSigner } from "./session";
 import { createTurnstileVerifier } from "./turnstile";
@@ -21,6 +22,10 @@ try {
 
 const now = () => new Date();
 const issueBurst = createBurstLimiter({ perMinute: chatLimits.session.issuePerIpPerMinute, now });
+const eventBurst = createBurstLimiter({ perMinute: chatLimits.events.perIpPerMinute, now });
+// 메모리에도 주소 원본을 두지 않는다
+const ipKey = (purpose: string, ip: string) =>
+  createHmac("sha256", config.sessionSecret).update(`${purpose}:${normalizeIp(ip)}`).digest("hex");
 
 const app = createApp({
   promptVersion: await getPromptVersion(),
@@ -33,9 +38,9 @@ const app = createApp({
     limits: chatLimits.usage,
     now,
   }),
-  // 메모리에도 주소 원본을 두지 않는다
-  issueLimit: (ip) =>
-    issueBurst.take(createHmac("sha256", config.sessionSecret).update(`issue:${normalizeIp(ip)}`).digest("hex")),
+  issueLimit: (ip) => issueBurst.take(ipKey("issue", ip)),
+  events: createEventCounter({ path: join(config.dataDir, "events.sqlite"), now }),
+  eventLimit: (ip) => eventBurst.take(ipKey("event", ip)),
   clientIpHeader: config.clientIpHeader,
   log: (line) => console.log(line),
 });

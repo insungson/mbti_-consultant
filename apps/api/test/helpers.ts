@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { prepareAdvice, streamAdvice, type ProvidersFile } from "@repo/core/chatbot";
 import { createApp, type V1App } from "../src/app";
+import { createEventCounter } from "../src/events";
 import type { AdviceService } from "../src/routes/chat";
 import { createSessionSigner } from "../src/session";
 import type { TurnstileResult } from "../src/turnstile";
@@ -59,6 +60,9 @@ export interface AppOptions {
   usagePath?: string;
   turnstile?: (token: string) => TurnstileResult;
   issuePerIpPerMinute?: number;
+  /** 분석 이벤트 카운터 파일. 기본은 메모리 */
+  eventsPath?: string;
+  eventsPerIpPerMinute?: number;
   clientIpHeader?: string;
 }
 
@@ -76,6 +80,8 @@ export function makeApp(options: AppOptions | ((v1: V1App) => void) = {}, advice
     now,
   });
   const issueBurst = createBurstLimiter({ perMinute: opts.issuePerIpPerMinute ?? 1e9, now });
+  const events = createEventCounter({ path: opts.eventsPath ?? ":memory:", now });
+  const eventBurst = createBurstLimiter({ perMinute: opts.eventsPerIpPerMinute ?? 1e9, now });
   const turnstileTokens: string[] = [];
   const app = createApp(
     {
@@ -88,6 +94,8 @@ export function makeApp(options: AppOptions | ((v1: V1App) => void) = {}, advice
       },
       usage,
       issueLimit: (ip) => issueBurst.take(ip),
+      events,
+      eventLimit: (ip) => eventBurst.take(ip),
       clientIpHeader: opts.clientIpHeader,
       log: (line) => lines.push(line),
       now,
@@ -122,6 +130,7 @@ export function makeApp(options: AppOptions | ((v1: V1App) => void) = {}, advice
     lines,
     sessions,
     usage,
+    events,
     turnstileTokens,
     setNow: (date: Date) => {
       current = date;

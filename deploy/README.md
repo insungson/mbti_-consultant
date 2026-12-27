@@ -27,7 +27,7 @@
  ├ bin/                         bun · node 실행 파일 (config.sh 에 적은 버전)
  ├ env/production.env           비밀 값. 관리자만 고치고 서비스 계정만 읽는다
  ├ env/build.env                공개 값. 웹을 빌드할 때 읽는다
- ├ data/                        사용 한도 카운터(SQLite). 배포해도 남는다. 서비스 계정만 본다
+ ├ data/                        사용 한도 카운터(서비스 계정만 본다) · 분석 이벤트 카운터(횟수뿐, 관리자 그룹이 읽는다). 배포해도 남는다
  ├ logs/                        api.log · web.log (+ 날짜별). 본문 · 주소 · 기기 id 없음
  ├ run/                         서비스의 HOME · 임시 파일 · 뜬 릴리스 표시
  └ control/                     배포하는 계정이 쓰는 곳 (다시 띄우기 요청 · 잠금)
@@ -118,6 +118,19 @@
 - 날마다 `api.log.YYYYMMDD` · `web.log.YYYYMMDD`로 옮기고 14일 지난 것을 지운다.
 - 관리자 그룹(`admin`)이 읽을 수 있다. 예: `tail -f /opt/ptype/logs/api.log`
 
+### 분석 이벤트 횟수 보기
+
+```sh
+deploy/events.sh              # 최근 7일의 합계
+deploy/events.sh --days 30    # 최근 30일
+deploy/events.sh --daily      # 날짜별 줄도 같이
+```
+
+- `/opt/ptype/data/events.sqlite`에 **날짜 · 이벤트 이름 · 정해진 속성 값마다의 횟수**만 있다(검사를 시작한 수 · 쪽마다 도달한 수 · 끝낸 수와 유형 · 공유 · 상담 진입 · 보낸 메시지 수 · 위기 안내 카드가 뜬 수 등 12종). 기기 id · 주소 · 시각 · 내용은 없고, 누가 무엇을 이어서 했는지도 알 수 없다.
+- 읽기만 한다. 관리자 그룹(`admin`) 계정이면 `sudo` 없이 된다. 같은 폴더의 `usage.sqlite`(사용 한도 카운터)는 서비스 계정만 읽는다.
+- 횟수는 **대략의 값**이다. 봇 확인 없이 받으므로 누가 일부러 부풀릴 수 있고(한 회선에서 1분에 정해 둔 횟수까지만 받는다), 광고 차단 도구가 막으면 빠진다.
+- 배포해도 남는다. 지우려면 서비스를 멈춘 뒤 파일을 지운다(다시 뜨면 0부터 센다).
+
 ## 7. 연습 (관리자 권한 없이)
 
 같은 스크립트를 내 계정의 launchd 영역에서 돌려 볼 수 있다. 운영 폴더와 섞이지 않게 **저장소 밖의 빈 폴더**와 다른 포트를 쓴다.
@@ -158,6 +171,7 @@ deploy/setup.sh stop         # 끝나면 내린다
 | `lib.sh` | 스크립트들이 같이 쓰는 함수 |
 | `setup.sh` | 처음 한 번의 준비 · 서비스 등록 · 내리기(관리자 권한) |
 | `release.sh` · `rollback.sh` · `restart.sh` · `status.sh` | 배포 · 되돌리기 · 다시 띄우기 · 상태 |
+| `events.sh` | 분석 이벤트 횟수 보기(읽기만) |
 | `bin/run-api.sh` · `bin/run-web.sh` · `bin/rotate-logs.sh` | 서비스가 실행하는 스크립트(릴리스 폴더의 것이 돈다) |
 | `production.env.example` · `build.env.example` | 운영 값 파일의 틀(이름만) |
 

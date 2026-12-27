@@ -12,6 +12,7 @@
     "build": "bun run --cwd apps/web build",
     "openapi": "bun run --cwd apps/api openapi",
     "chat-display": "bun scripts/build_chat_display.ts",
+    "events": "bun apps/api/scripts/events_report.ts",
     "test": "bun test",
     "lint": "bun run --cwd apps/web lint",
     "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p scripts && tsc --noEmit -p apps/api && bun run --cwd apps/web typecheck",

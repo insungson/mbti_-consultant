@@ -8,6 +8,7 @@
     "./assessment": "./src/assessment/index.ts",
     "./chatbot": "./src/chatbot/index.ts",
     "./chatbot/safety": "./src/chatbot/safety.ts",
-    "./sse": "./src/sse.ts"
+    "./sse": "./src/sse.ts",
+    "./analytics": "./src/analytics/index.ts"
   }
 }

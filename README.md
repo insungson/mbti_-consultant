@@ -60,6 +60,7 @@
 | `data/chatbot-prompts.json` | **v2.7.0** (2026-11-25 채택, v2.5~v2.7 변경은 `docs/plan/chatbot_spec.md` §0) — 페르소나 3종(지온/하랑/다온) + 인정→탐색→격려→안전 응답 구조 + 대화 이어 가기 규칙(사용자가 요청한 대화 방식 우선) + 캐릭터별 듣는 방식·말투·금지선·예시 대화(세 번 주고받기, 거절·정정·의심 장면 포함) + 공통 가드레일 + 위기 대응 프로토콜(상담 자원 전화·문자 연결 정보 포함) + 추천 질문 + 대화 첫 인사말 |
 | `data/ai-providers.json` | 상담에 쓰는 AI 제공자 설정 v2.0.0 — Cloudflare Workers AI(Gemma 4 26B, 생각 끔) 하나, 폴백 없음. temperature · 최대 길이는 평가 연결 명령이 같이 읽는다 |
 | `data/chat-limits.json` | 상담 메시지 길이(500자) · 이력(12개) · 사용 한도(기기당 하루 30회 · IP당 100회 · 분당 6회 · 전체 하루 170건) · 세션 유효 시간. API와 웹이 같이 읽는다. 유료로 바꾸면 전체 상한만 올린다 |
+| `packages/core/src/analytics/index.ts` | 분석 이벤트 12종과 속성마다 받을 수 있는 값의 목록(웹 · API 공용). 여기 없는 것은 세지 않는다 |
 | `packages/core/src/chatbot/*.ts` | 프레임워크 무관 순수 TS 모듈 (프롬프트 조립 + 폴백 호출 + 위기 감지 안전망) |
 | `packages/core/test/` | 채점 골든 케이스(`golden/assessment-cases.json`, 앱 단계에서도 같은 파일로 대조) · 문항 순서 · 데이터 무결성 · 위기 키워드 테스트. `bun test` |
 
@@ -96,7 +97,8 @@
 - 계획서 `docs/plan/stage3_plan.md`: 항목 3-0(사용자 준비) ~ 3-8(출시 전 점검 · 일반 공개). 운영 서버는 지금 작업하는 맥미니다
 - ✅ 3-1 실행 구성 (2026-12-27): `deploy/` — 릴리스 폴더(`/opt/ptype`)에 꺼내 설치 · 검사 · 빌드 · 시운전한 뒤 바꾸는 배포(`deploy/release.sh`), 되돌리기(`deploy/rollback.sh`), 부팅할 때 뜨고 죽으면 다시 뜨는 launchd 서비스(웹 · API · 다시 띄우기 · 로그 정리), 서비스 전용 계정, `127.0.0.1` 전용. 관리자 권한 없이 내 계정 영역에서 돌려 확인했다(배포 · 되돌리기 · 고장 낸 릴리스의 자동 되돌리기 · 다시 뜨기 · 로그에 본문 없음). **운영 등록(`sudo`)과 재부팅 확인은 사용자 몫** — `deploy/README.md` §2
 - ✅ 3-3 웹 마무리 (2026-12-27): `robots.txt` · `sitemap.xml`(공개 화면 18개) · 대표 주소 · 공유 미리보기 그림 17장 · 아이콘 · 홈 화면 정보, 보안 머리(CSP 등), `public/` 그림 캐시. 일반 공개 전에는 사이트 전체가 검색에서 빠진다(`SITE_INDEXING=on`으로 빌드해야 열린다). 그림 검토: `docs/design/mockups/round3/06-share-preview.png`
-- ⬜ 3-2 Tunnel 연결 · 스트리밍 확인(도메인 대기), 3-4 ~ 3-8
+- ✅ 3-4 분석 수집 (2026-12-27): 이벤트 12종을 우리 API가 날짜별 횟수로만 센다(`POST /api/v1/events`, 정의 `packages/core/src/analytics`). 기기 id · 주소 · 쿠키 · 내용 없음. 보는 명령 `deploy/events.sh`(개발: `bun run events`). 검사 · 리포트는 API가 없어도 그대로 동작한다
+- ⬜ 3-2 Tunnel 연결 · 스트리밍 확인(도메인 대기), 3-5 ~ 3-8
 
 ---
 
@@ -224,7 +226,7 @@ const starters = await listStarterQuestions("career");
 |------|------|------|
 | **1단계 · 웹 검사·리포트** | 모노레포 뼈대(`apps/web`, `packages/core`) + Next.js(TypeScript/Tailwind), 디자인 토큰·글꼴·공통 부품, 랜딩, 60문항 검사, 결과 리포트·공유. API 없이 동작 | 구현 완료 · 검토 대기 (1-1 ~ 1-6, `docs/plan/stage1_plan.md`) |
 | **2단계 · API 서버 + 상담** | `apps/api`(Hono · bun, `/v1` + OpenAPI), `/v1/chat` 스트리밍, 사용 한도, 봇 차단(Turnstile), 채팅 UI | 2-1 ~ 2-7 완료 · 검토 대기. Tunnel 스트리밍 확인은 3단계로 넘김 (`docs/plan/stage2_plan.md`) |
-| **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 3-1(실행 구성) · 3-3(검색 · 공유 미리보기 · 보안 머리) 구현 완료. 3-1의 운영 등록은 사용자 몫, 3-2는 도메인 대기 (`docs/plan/stage3_plan.md`) |
+| **3단계 · 맥미니 서버 + 출시 준비** | 도메인·Cloudflare Tunnel·실행 방식·감시, 분석, 접근성·SEO·성능, `/privacy`·법률 검토 | 3-1(실행 구성) · 3-3(검색 · 공유 미리보기 · 보안 머리) · 3-4(분석 횟수) 구현 완료. 3-1의 운영 등록은 사용자 몫, 3-2는 도메인 대기 (`docs/plan/stage3_plan.md`) |
 | **4~6단계 · 앱(KMP) · 커뮤니티 · 유료** | 1~3단계가 모두 끝난 뒤 계획. 그 전까지는 넘어가기 쉽게 만드는 규칙만 지킨다(architecture.md §6) | 1~3단계 뒤 |
 
 ---

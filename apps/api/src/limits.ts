@@ -10,6 +10,7 @@ export const chatLimits = {
   },
   usage: { ...limits.usage },
   session: { ...limits.session },
+  events: { ...limits.events },
 } as const;
 
 /** 본문 크기 제한(바이트). 이력을 꽉 채운 요청(한글 3바이트)보다 넉넉하게 */

@@ -9,8 +9,10 @@ import { describeError, type LogSink } from "./log";
 import { requestId } from "./middleware/requestId";
 import { requestLog } from "./middleware/requestLog";
 import { registerChat, type AdviceService } from "./routes/chat";
+import { registerEvents } from "./routes/events";
 import { healthRoute } from "./routes/health";
 import { registerSession } from "./routes/session";
+import type { EventCounter } from "./events";
 import type { SessionSigner } from "./session";
 import type { TurnstileVerifier } from "./turnstile";
 import type { UsageLimiter } from "./usage";
@@ -31,6 +33,10 @@ export interface AppDeps {
   usage: UsageLimiter;
   /** 세션 발급을 너무 자주 부르는지 (회선마다) */
   issueLimit: (ip: string) => { ok: true } | { ok: false; retryAt: Date };
+  /** 분석 이벤트 카운터 (횟수만) */
+  events: EventCounter;
+  /** 분석 이벤트를 너무 자주 보내는지 (회선마다) */
+  eventLimit: (ip: string) => { ok: true } | { ok: false; retryAt: Date };
   /** 방문자 주소가 실려 오는 헤더 (Tunnel 뒤에서: cf-connecting-ip). 없으면 연결한 쪽 주소를 쓴다 */
   clientIpHeader?: string;
   log: LogSink;
@@ -51,6 +57,7 @@ function registerRoutes(v1: V1App, deps: FullDeps): void {
   );
   registerSession(v1, deps);
   registerChat(v1, deps);
+  registerEvents(v1, deps);
 }
 
 /** 계약 문서(OpenAPI)를 코드에서 만든다. apps/api/openapi.json 과 같아야 한다(테스트) */
@@ -67,6 +74,8 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     verifyTurnstile: unused,
     usage: { take: unused, close: () => {} },
     issueLimit: unused,
+    events: { add: unused, rows: unused, close: () => {} },
+    eventLimit: unused,
     log: () => {},
     now: () => new Date(0),
   });
