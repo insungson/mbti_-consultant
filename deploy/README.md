@@ -329,7 +329,7 @@ cloudflared tunnel --config ~/ptype-rehearsal/config.yml ingress rule https://ex
 
 ## 16. Tunnel 연결 (3-2)
 
-> 사이트 주소는 **`mindpersona.app`**(2027-01-02 구입, 네임서버는 Cloudflare). 아래 순서는 2027-01-02에 Cloudflare 문서를 다시 읽고, 이 컴퓨터에서 **연결하지 않고 볼 수 있는 것**까지 확인한 것이다(아래 "확인한 것"). Cloudflare에 실제로 붙이는 단계는 아직 하지 않았다 — 한 줄씩 해 보며 고친다.
+> 사이트 주소는 **`mindpersona.app`**(2027-01-02 구입, 네임서버는 Cloudflare). **2027-01-02에 아래 순서의 1 ~ 6 · 8 · 9번을 실제로 했다**(접근 제한 뒤에서 열려 있다. 결과와 남은 확인은 `docs/plan/stage3_plan.md` 3-2의 "연결 결과"). 7 · 11번과 10번의 일부가 남았다.
 > 밖으로 여는 일이므로 **할 때마다 미리 확인받는다.** 계정 로그인 · 결제 정보 · `sudo`는 사용자가 직접 한다. 인증 파일(`*.json` · `cert.pem`)은 저장소 · 문서 · 채팅에 넣지 않는다.
 
 ### 어떻게 도는가
@@ -352,13 +352,13 @@ cloudflared tunnel --config ~/ptype-rehearsal/config.yml ingress rule https://ex
 | 순서 | 누가 | 명령 · 할 일 | 메모 |
 |---|---|---|---|
 | 1 | — | `brew install cloudflared` | **해 두었다**(2027-01-02, 2026.12.2). Homebrew로 깔면 저절로 업데이트되지 않는다(아래 "올리기") |
-| 2 | 사용자 | `cloudflared tunnel login` | 브라우저에서 Cloudflare 계정으로 로그인하고 `mindpersona.app`을 고른다. `~/.cloudflared/cert.pem`이 생긴다(Tunnel을 만들고 지우고 주소를 잇는 권한 — 돌리는 데는 필요 없다) |
+| 2 | 사용자 | `cloudflared tunnel login` | 브라우저에서 Cloudflare 계정으로 로그인하고 `mindpersona.app`을 고른다. **터미널의 명령이 기다리는 동안(8분쯤) 승인을 끝내야 한다.** Cloudflare 로그인을 거치면 승인 화면 대신 관리 화면으로 넘어가기도 한다 — 그때는 터미널에 찍힌 `…/argotunnel?…` 주소를 다시 연다. `~/.cloudflared/cert.pem`이 생긴다(Tunnel을 만들고 지우고 주소를 잇는 권한 — 돌리는 데는 필요 없다) |
 | 3 | 사용자 | `cloudflared tunnel create mindpersona` | `~/.cloudflared/<id>.json`이 생긴다(이 Tunnel 하나를 돌리는 권한). 이름은 아무것이나 된다 |
 | 4 | 사용자 | `sudo deploy/setup.sh tunnel mindpersona mindpersona.app ~/.cloudflared/<id>.json` | 설정 문법 확인(`ingress validate`) → 실행 파일 복사 → 인증 파일 · 설정을 `/opt/ptype/tunnel`에 → 서비스 등록. 문법 확인에서 걸리면 아무것도 바꾸지 않는다. 그다음 `deploy/status.sh`에서 `Tunnel /ready`가 200이면 Cloudflare에 붙은 것이다. **아직 밖에서는 닿지 않는다** |
-| 5 | 사용자 | **접근 제한을 먼저 건다** — Cloudflare 화면 → Zero Trust(처음이면 팀 이름을 정하고 무료 플랜을 고른다. **무료여도 결제 정보를 넣어야 한다**) → Access → 새 애플리케이션 → Self-hosted → 공개 주소 `mindpersona.app`(경로는 비운다) → 정책 하나: 허용(Allow), 조건은 이메일 = 본인 이메일 | 정책이 없으면 모두 막힌다(기본이 거절). 로그인 방법은 기본이 Cloudflare 계정 로그인이고, 이메일로 받는 일회용 번호를 더할 수 있다 |
-| 6 | 사용자 (확인받고) | `cloudflared tunnel route dns mindpersona mindpersona.app` | **이 순간부터 밖에서 주소가 Tunnel을 가리킨다**(접근 제한 뒤에서). 반영은 보통 몇 분 |
+| 5 | 사용자 | **접근 제한을 먼저 건다** — Cloudflare 화면 → Zero Trust(처음이면 팀 이름을 정하고 무료 플랜을 고른다. **무료여도 결제 정보를 넣어야 한다**) → Access → 새 애플리케이션 → Self-hosted → 공개 주소 `mindpersona.app`(경로는 비운다) → 정책 하나: 허용(Allow), 조건은 이메일 = 본인 이메일 | 정책이 없으면 모두 막힌다(기본이 거절). 로그인 방법은 기본이 Cloudflare 계정 로그인이고, 이메일로 받는 일회용 번호를 더할 수 있다. **마지막의 저장(Create)까지 누르고, 애플리케이션 목록에 보이는지 확인한 뒤 6번으로 간다** — 저장하지 않은 채 주소를 이으면 그대로 열린다(2027-01-02에 겪었다) |
+| 6 | 사용자 (확인받고) | `cloudflared tunnel route dns mindpersona mindpersona.app` | **이 순간부터 밖에서 주소가 Tunnel을 가리킨다**(접근 제한 뒤에서). 반영은 1분 안쪽이었다. **이은 직후 밖에서 확인한다**: `curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://mindpersona.app/`이 302와 `…cloudflareaccess.com/…`이어야 한다. 200이면 접근 제한이 걸리지 않은 것이다 → 5번을 다시 보거나 `tunnel-stop` |
 | 7 | 사용자 | `www.mindpersona.app` → 대표 주소로 넘기기: DNS에 `www` 기록(프록시 켬 — 값은 쓰이지 않는 자리 값)을 두고, Rules → Redirect Rules에서 요청 주소 `https://www.*` → 대상 `https://${1}`, 301, 쿼리 유지 | Tunnel 설정에는 `www`가 없다(그 밖의 주소는 404) — 넘기는 일은 Cloudflare가 먼저 한다 |
-| 8 | 사용자 | Turnstile 위젯 만들기(주소 `mindpersona.app` — 하위 주소도 같이 받아 준다) · 운영용 Workers AI 토큰 만들기 | 값은 채팅 · 문서에 적지 않는다 |
+| 8 | 사용자 | Turnstile 위젯 만들기(주소 `mindpersona.app` — 하위 주소도 같이 받아 준다. 모드는 Managed) · 운영용 Workers AI 토큰 만들기(API Tokens의 Workers AI 틀) | 값은 채팅 · 문서에 적지 않는다(사이트 키는 공개 값이다). Turnstile 화면은 메뉴에서 찾기 어렵다 — `https://dash.cloudflare.com/?to=/:account/turnstile` |
 | 9 | 사용자 | 운영 값 파일: `TURNSTILE_HOSTNAMES=mindpersona.app` · `TURNSTILE_SECRET_KEY` · `CLOUDFLARE_ACCOUNT_ID` · `CLOUDFLARE_API_TOKEN` · `API_CLIENT_IP_HEADER=cf-connecting-ip` → `deploy/restart.sh`. 빌드 값 파일: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` · `SITE_URL=https://mindpersona.app` → `deploy/release.sh` | §5 · §11. `SITE_INDEXING`은 넣지 않는다(일반 공개를 승인받은 뒤에만) |
 | 10 | 같이 | 확인: 휴대전화 데이터망에서 접근 제한 로그인 → 랜딩 · `/api/v1/health`, 봇 확인 → 상담 한 번, 스트리밍 재기, 방문자 주소가 회선별로 세지는지, 재부팅 뒤 Tunnel까지 저절로 붙는지 | `stage3_plan.md` 3-2의 기준 |
 | 11 | 사용자 | `~/.cloudflared/<id>.json` 원본을 지운다(복사본이 운영 폴더에 있다). `cert.pem`은 Tunnel을 지우거나 주소를 다시 이을 때만 필요하다 — 안전한 곳에 두거나 지운다(필요하면 2번을 다시 하면 된다) | 집 폴더에 남겨 두면 이 계정으로 도는 프로그램이 읽을 수 있다 |
@@ -379,7 +379,7 @@ cloudflared tunnel --config ~/ptype-rehearsal/config.yml ingress rule https://ex
 
 - 로그인은 24시간 유지된다(기본). 끝난 뒤 열어 둔 화면에서 상담을 보내면 그 요청이 막혀 "연결이 잘 안 돼요"로 보인다 — 새로 고쳐 다시 로그인한다. 일반 공개 뒤에는 없는 일이다.
 - 감시 서비스(§14)와 밖에서 부르는 점검도 막힌다. `/api/v1/health` 하나만 공개로 빼는 기능(공개 경로 예외)이 있다 — 감시를 등록할 때 쓴다.
-- 접근 제한을 거친 스트리밍이 조각으로 오는지는 Cloudflare 문서에 문장이 없다 → 10번에서 잰다. 묶여서 오면 접근 제한 대신 "검색 제외 + 알려 주지 않은 주소"로 바꾼다(`stage3_plan.md` P5).
+- 접근 제한을 거친 스트리밍이 조각으로 오는지는 Cloudflare 문서에 문장이 없다. 2027-01-02에 로그인한 휴대전화에서는 한 글자씩 이어서 왔다(수치로는 아직 재지 않았다).
 - 접근 제한은 Cloudflare에서 막는 것이다. 이 컴퓨터의 웹 · API는 `127.0.0.1`에서만 들으므로 Tunnel을 거치지 않고 닿는 길은 없다.
 
 ### 확인한 것
@@ -389,7 +389,15 @@ cloudflared tunnel --config ~/ptype-rehearsal/config.yml ingress rule https://ex
 - `deploy/tunnel-config.sh mindpersona mindpersona.app`의 출력을 `cloudflared 2026.12.2`가 받아들인다(`cloudflared tunnel --config <파일> ingress validate` → OK).
 - 어느 규칙에 걸리나(`cloudflared tunnel --config <파일> ingress rule <주소>`): `/api/v1/health` → API 규칙, `/types/INFP` · `/apiary` · `/x/api/` → 웹 규칙, `www.` 주소와 남의 주소 → 404 규칙.
 - 설정의 `tunnel:`에 이름을 적어도 인증 파일 안의 id로 뜬다(지어낸 인증 파일로 12초 띄워 시작 줄에 그 id가 찍히는 것을 봤다. 로그인 인증서 `cert.pem` 없이 — 11번의 근거다. 이때 Cloudflare로 연결을 시도했고, 지어낸 값이라 붙지 않는다).
-- 서비스 등록 · 다시 실행 · 설정 오류일 때 그대로 두기 · 내리기 · 로그 옮기기 · 상태 보기는 저장소 밖 연습 폴더에서 **가짜 실행 파일로** 돌려 봤다(§7 "Tunnel 명령 연습"). 진짜 `cloudflared`가 서비스 계정으로 떠서 Cloudflare에 붙는 것은 4번에서 처음 본다.
+- 서비스 등록 · 다시 실행 · 설정 오류일 때 그대로 두기 · 내리기 · 로그 옮기기 · 상태 보기는 저장소 밖 연습 폴더에서 **가짜 실행 파일로** 돌려 봤다(§7 "Tunnel 명령 연습").
+
+실제로 연결하고 (2027-01-02)
+
+- 4번: 진짜 `cloudflared`가 서비스 계정으로 떠서 연결 넷(QUIC)이 붙었다(`/ready` 200). Tunnel 폴더 `root:_ptype` 750, 복사본의 주인은 배포 계정.
+- 6번 뒤: 로그인하지 않은 요청은 302로 Cloudflare 로그인 화면에 간다. 로그인한 휴대전화(데이터망)에서 랜딩 · 검사 · 결과 · 상담이 됐다.
+- `tunnel.log`에는 시작할 때의 연결 줄뿐이고 요청마다의 줄은 찍히지 않았다(화면 여러 번 · 상담 6번 동안).
+- 스트리밍: 로그인한 휴대전화에서 답변이 한 글자씩 이어서 나타났다(사용자 확인). Tunnel과 접근 제한을 거쳐도 묶이지 않는다.
+- **아직**: 스트리밍을 수치로 재는 것(접근 제한 뒤라 재는 도구가 닿지 않는다), 재부팅 뒤 저절로 붙는지, `tunnel-stop`과 다시 열기를 운영에서 해 보는 것.
 
 문서에서 (2026-12-27 · 2027-01-02)
 
