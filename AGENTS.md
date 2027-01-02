@@ -20,6 +20,14 @@
 ## 커스텀 에이전트
 - `.codex/agents/mbti-psychologist.toml` — 심리학자 에이전트 (콘텐츠 생성 전용)
 
+## 개발 흐름 (기능을 더하거나 고칠 때)
+- 순서: `.agents/skills/dev-flow/SKILL.md` — 구현(테스트 먼저) → 게이트 → 독립 검토 · 화면 확인 → 막는 항목만 수정(최대 3바퀴) → 보고. 종료 조건은 "막는 항목 0"이다. 오타 · 한 줄 수정 · 문서 정리는 직접 고치고 게이트만 돌린다
+- 기준: `.agents/skills/dev-standards/`(무엇을 고치면 무엇을 같이 보나) · `.agents/skills/review-rubric/`(무엇이 막는 항목인가). 규칙의 원본은 이 파일이고, 아래 규칙을 고치면 그 표도 같이 고친다
+- 역할: Claude Code에서는 `.claude/agents/`의 `dev-orchestrator`(구현) · `change-reviewer`(읽기 전용 검토) · `screen-checker`(화면 확인)가 나눠 맡는다. 다른 도구에서는 같은 순서를 한 세션이 역할을 바꿔 가며 한다. 스킬은 `.claude/skills/`에 링크를 둔다(어느 도구에서든 같은 파일)
+- 게이트: `bun run gate` — `bun run check`의 단계를 하나씩 돌려 짧은 요약만 보여 주고(전체 출력은 `.gate/`), 웹에 닿는 변경이면 빌드까지 돈다. 끝의 `알림`은 테스트가 잡지 못하는 "같이 볼 것"이다
+- 화면 확인: `bun run --cwd apps/web screen <flow|audit|chat|all|shot|speed>` (도구 `apps/web/scripts/screen/`, 찍은 것 · 로그는 올리지 않는 `apps/web/.capture/`). 빌드본을 `127.0.0.1`에 띄웠다가 스스로 내리고, API 서버와 실제 모델을 부르지 않는다. 새 화면 · 새 상태는 점검 목록(`audit_pages.ts` · `audit_chat.ts`)에 더한다
+- 이 흐름은 커밋 · 푸시 · 배포 · 밖으로 여는 일 · 상담 평가 전체 실행 · 실제 모델 호출을 하지 않는다(사용자가 요청할 때만)
+
 ## 용어 규칙
 - "MBTI" 상표 직접 사용 지양 → "성격 유형 검사", "16가지 성격 유형" 표현 사용
 - 각 유형은 동등한 가치를 가짐 (우열 없음)

@@ -16,6 +16,7 @@
     "test": "bun test",
     "lint": "bun run --cwd apps/web lint",
     "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p scripts && tsc --noEmit -p apps/api && bun run --cwd apps/web typecheck",
+    "gate": "bun scripts/gate.ts",
     "check": "bun run typecheck && bun run lint && bun test && python3 scripts/check_report_copy.py data/profiles.json && python3 scripts/check_chat_replies.py --examples"
   },
   "devDependencies": {

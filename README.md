@@ -52,6 +52,7 @@
 | `evals/chatbot/` | 상담 평가 세트 원본 — 시나리오 44개(`scenarios.json`), 채점표(`rubric.json`), 돌리는 법·결과 형식(`README.md`) |
 | `scripts/run_chat_eval.ts` | 상담 평가 실행([bun](https://bun.sh) 필요) — 프롬프트 묶음 뽑기(`--dry-run`), Claude CLI·Codex CLI·연결 명령(`--call`)으로 시나리오 76회 실행 → `evals/chatbot/results/` |
 | `.agents/skills/chat-eval/` | 상담 평가 스킬 — Codex·Antigravity·Claude Code가 같은 절차와 기준(`evals/chatbot/README.md`)으로 평가를 돌리고 채점하게 하는 안내 |
+| `.agents/skills/dev-flow/` · `dev-standards/` · `review-rubric/` | 개발 흐름 스킬 — 기능을 더하거나 고칠 때의 순서(구현 → 게이트 → 독립 검토 · 화면 확인 → 수정)와 그 기준. Claude Code에서는 `.claude/agents/`의 `dev-orchestrator` · `change-reviewer` · `screen-checker`가 역할을 나눠 맡는다 |
 | `scripts/check_chat_replies.py` | 상담 답변 자동 점검 — 예시 대화 점검(`--examples`), 평가 결과 채점·통과율·기준선 비교 |
 | `docs/plan/report_spec.md` | 결과 리포트 사양 — 섹션 구성·데이터 스키마·CTA·변경 기록 |
 | `docs/plan/copy_tone_guide.md` | "거울" 카피 톤 가이드 — 리포트·공유 카드·CTA 공통 문체 규칙 |
@@ -126,13 +127,13 @@ mbti_nextjs/
 │   ├── chat-limits.json       # 상담 메시지 길이 · 이력 · 사용 한도
 │   ├── chat-display.json      # 상담 화면용 (인사말 · 추천 질문 · 면책 · 상담 자원 · 위기 키워드, 프롬프트 파일에서 만든다)
 │   └── *-cultural.json        # 문화권 확장 데이터
-├── package.json               # bun workspaces (apps/*, packages/*) · bun run check
+├── package.json               # bun workspaces (apps/*, packages/*) · bun run check · bun run gate
 ├── tsconfig.base.json         # 공통 TypeScript 설정
 ├── apps/web/                  # @repo/web — Next.js 16 (App Router) · Tailwind 4. 모든 경로 정적 생성
 │   ├── app/                   # layout(글꼴) · globals.css · tokens.css(자동 생성) · 화면
 │   ├── components/            # 공통 부품 (버튼 · 카드 · 헤더 · 푸터 · 탭 바 · 움 말풍선 · 꽃 원 · 진행 바 · 확인 창), landing/ · test/ · report/ · chat/ (화면별 부품)
 │   ├── lib/                   # content(data 읽기) · storage(기기 저장) · landing(랜딩 상태) · testFlow(검사 상태 전환) · report(리포트 내용, 서버 전용) · resultView(결과 보기) · track(분석 이벤트 자리) · chatDisplay(상담 화면용 데이터, 서버 컴포넌트 전용) · chatStorage(대화 · 만 14세 확인 · 기기 id) · chatApi(세션 · SSE) · chatErrors · chatSafety(브라우저 쪽 위기 감지) · chatEntry(상담 진입 판단 · 주소 값) · chatRoom(대화 상태) · turnstile(봇 확인 토큰)
-│   ├── scripts/               # tokens.json → CSS, 디자인 SVG → public 복사 (dev · build 전에 자동), 빌드 뒤 브라우저 묶음 점검
+│   ├── scripts/               # tokens.json → CSS, 디자인 SVG → public 복사 (dev · build 전에 자동), 빌드 뒤 브라우저 묶음 점검, screen/ (화면 확인 도구 — 머리 없는 Chrome)
 │   └── test/                  # bun test — 토큰 · 색 대비 · 꽃 파일 · 기기 저장 · 랜딩 상태 · 상담사 파일 · 검사 흐름 · 리포트 · 주소 문지기 · 상담(화면용 데이터 = 원본 · 저장 · API 호출 · 실제 API 앱에 붙여 보기 · 진입 판단과 주소 값)
 ├── apps/api/                  # @repo/api — Hono 5 · bun. 주소는 /api/v1 아래 (2단계)
 │   ├── src/                   # app(경로 · 오류 처리 · 계약 문서) · server(실행) · config(환경변수) · errors · log(본문 없는 로그) · limits · session(서명 토큰) · turnstile(봇 확인) · usage(한도 카운터) · middleware/ · routes/(health · session · chat)
@@ -166,11 +167,13 @@ mbti_nextjs/
 │   ├── plan/                  # 기획 문서 (overview, architecture, stage1_plan, chatbot_spec, chatbot_eval_plan, report_spec, copy_tone_guide, user_flow_spec, 평가 계획들)
 │   └── design/                # 디자인 기준 (design_spec, type_naming, tokens.json, 시안, SVG 에셋)
 ├── .agents/
-│   └── skills/chat-eval/      # 상담 평가 스킬 (Codex·Antigravity가 읽음)
+│   └── skills/                # chat-eval(상담 평가) · dev-flow(개발 흐름) · dev-standards(작업 기준) · review-rubric(검토 기준) — Codex·Antigravity가 읽음
 └── .claude/
+    ├── settings.json          # 공유 설정 (서브에이전트 기본 모델)
     ├── agents/
-    │   └── mbti-psychologist.md  # 콘텐츠 생성 전용 심리학자 에이전트(Dr. 김서연)
-    └── skills/chat-eval       # 위 스킬 폴더로 가는 링크 (Claude Code가 읽음)
+    │   ├── mbti-psychologist.md  # 콘텐츠 생성 전용 심리학자 에이전트(Dr. 김서연)
+    │   └── dev-orchestrator.md · change-reviewer.md · screen-checker.md  # 개발 흐름의 구현 · 읽기 전용 검토 · 화면 확인
+    └── skills/                # 위 스킬 폴더로 가는 링크 (Claude Code가 읽음)
 ```
 
 ---
@@ -248,6 +251,8 @@ const starters = await listStarterQuestions("career");
   bun run build        # 웹 빌드 (모든 경로가 정적으로 나와야 한다)
   bun test             # 채점 골든 케이스 · 문항 순서 · 데이터 무결성 · 토큰 · 꽃 파일 · 기기 저장
   bun run check        # 타입 검사 + 린트 + 테스트 + 리포트 카피 점검 + 상담 예시 점검
+  bun run gate         # 같은 단계를 하나씩 돌려 짧은 요약만 (웹에 닿는 변경이면 빌드까지). 전체 출력은 .gate/
+  bun run --cwd apps/web screen all   # 화면 확인: 빌드본을 띄워 검사 흐름 · 화면 점검 · 상담 화면을 눌러 본다 (macOS · Chrome)
   ```
 - **AI API 키**: `.env.local`에 둡니다(커밋 금지). 상담 평가와 API 서버가 씁니다(API 서버는 Cloudflare 키 둘이 없으면 이름을 알리고 멈춥니다). 개발에서는 `SESSION_SECRET` · `TURNSTILE_SECRET_KEY`가 없어도 뜨고(시작할 때 알림), 운영(`NODE_ENV=production`)에서는 둘 다 있어야 합니다.
   ```
