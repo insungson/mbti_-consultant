@@ -39,6 +39,11 @@ remove_release() {
 
 service_loaded() { launchctl print "$PTYPE_DOMAIN/$PTYPE_LABEL_PREFIX.$1" > /dev/null 2>&1; }
 
+# tunnel_ready_code — Tunnel 상태 주소(/ready)의 응답 코드. Cloudflare 에 붙어 있으면 200, 닿지 않으면 000
+tunnel_ready_code() {
+  curl -s -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PTYPE_TUNNEL_METRICS_PORT/ready" 2> /dev/null || true
+}
+
 services_loaded() {
   local name
   for name in $PTYPE_SERVICES restart; do

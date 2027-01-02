@@ -3,7 +3,7 @@
 맥미니에서 웹과 API를 돌리는 방법이다. 계획과 이유는 `docs/plan/stage3_plan.md`(항목 3-1)에 있다.
 
 > 이 저장소는 공개 저장소다. 이 폴더에는 키 · 토큰 · 인증 파일을 두지 않는다. 값은 운영 서버의 파일에만 있다.
-> 지금 범위는 **이 컴퓨터 안에서 도는 것**까지다. 밖으로 여는 일(Tunnel)은 3-2에서 한다 — 순서의 초안은 §16.
+> §2 ~ §15는 **이 컴퓨터 안에서 도는 것**까지다. 밖으로 여는 일(Tunnel, 주소 `mindpersona.app`)은 3-2에서 한다 — 순서는 §16.
 > 처음이면 §2 → §13(맥미니 설정) → §3. 문제가 생기면 §10(장애 때 볼 순서). 감시는 §14.
 
 ## 1. 무엇이 어떻게 도는가
@@ -14,9 +14,10 @@
 | `local.ptype.api` | 상담 API(bun) | `127.0.0.1:4311` |
 | `local.ptype.restart` | 배포 스크립트가 요청하면 위 둘에 멈춤 신호를 보낸다 | — |
 | `local.ptype.logs` | 날마다 04:10에 로그를 날짜별로 옮기고 14일 지난 것을 지운다 | — |
+| `local.ptype.tunnel` | (Tunnel을 연결할 때만 등록) Cloudflare Tunnel 프로그램. `sudo deploy/setup.sh tunnel …`로 등록하고 `tunnel-stop`으로 내린다(§16). 위 넷의 등록 · 내리기와 따로다 | 상태 `127.0.0.1:20241/ready` |
 
-- 넷 다 launchd의 system 영역에 등록한다. **부팅할 때 뜨고**(로그인하지 않아도), 웹 · API는 **죽으면 다시 뜬다.**
-- 웹 · API · 로그 정리는 서비스 전용 계정 `_ptype`으로 돈다. 로그인할 수 없는 계정이고, 릴리스 폴더는 읽기만 한다.
+- 모두 launchd의 system 영역에 등록한다. **부팅할 때 뜨고**(로그인하지 않아도), 웹 · API · Tunnel은 **죽으면 다시 뜬다.**
+- 웹 · API · 로그 정리 · Tunnel은 서비스 전용 계정 `_ptype`으로 돈다. 로그인할 수 없는 계정이고, 릴리스 폴더는 읽기만 한다.
 - 웹과 API는 `127.0.0.1`에서만 듣는다. 같은 집 네트워크의 다른 기기에서도 닿지 않는다.
 - 이름 · 포트 · 폴더는 `deploy/config.sh` 한 곳에 있다.
 
@@ -25,13 +26,14 @@
  ├ releases/<날짜-시각-커밋>/   꺼낸 코드 + 설치 + 빌드 결과 (최근 셋)
  ├ current  → releases/…        지금 도는 릴리스
  ├ previous → releases/…        바로 전 릴리스 (되돌리기의 기본 대상)
- ├ bin/                         bun · node 실행 파일 (config.sh 에 적은 버전)
+ ├ bin/                         bun · node 실행 파일 (config.sh 에 적은 버전) · cloudflared 복사본 (Tunnel 을 등록하면)
  ├ env/production.env           비밀 값. 관리자만 고치고 서비스 계정만 읽는다
  ├ env/build.env                공개 값. 웹을 빌드할 때 읽는다
  ├ data/                        사용 한도 카운터(서비스 계정만 본다) · 분석 이벤트 카운터(횟수뿐, 관리자 그룹이 읽는다). 배포해도 남는다
- ├ logs/                        api.log · web.log (+ 날짜별). 본문 · 주소 · 기기 id 없음
+ ├ logs/                        api.log · web.log (+ 날짜별). 본문 · 주소 · 기기 id 없음. Tunnel 을 등록하면 tunnel.log 도
  ├ run/                         서비스의 HOME · 임시 파일 · 뜬 릴리스 표시
- └ control/                     배포하는 계정이 쓰는 곳 (다시 띄우기 요청 · 잠금)
+ ├ control/                     배포하는 계정이 쓰는 곳 (다시 띄우기 요청 · 잠금)
+ └ tunnel/                      Tunnel 을 등록하면: 경로 규칙 · 인증 파일 (§16). 관리자만 고치고 서비스 계정만 읽는다
 ```
 
 ## 2. 처음 한 번
@@ -47,14 +49,16 @@
 | 5 | `deploy/status.sh` | 웹 · API가 200으로 답하는지 본다 |
 | 6 | 맥을 재부팅하고, 로그인 화면에서 **2분쯤 기다렸다가** 로그인한 뒤 `deploy/status.sh` | 웹 · API가 200이고, "뜬 시각"이 로그인한 시각보다 앞이면 로그인 없이 뜬 것이다 |
 
-실제 Turnstile 키는 도메인이 있어야 만들 수 있다(3-2). 그 전에 이 순서를 밟으려면 2번에서 `SESSION_SECRET`만 진짜로 만들고, `TURNSTILE_HOSTNAMES`에는 `example.com`을, 나머지 셋에는 아무 글자나 자리 값으로 넣는다. 서비스가 뜨고 다시 뜨는지까지 볼 수 있고, 상담은 되지 않는다(밖으로 열지 않았으므로 문제없다).
+실제 Turnstile 키를 아직 만들지 않았으면(§16의 8번) 2번에서 `SESSION_SECRET`만 진짜로 만들고, `TURNSTILE_HOSTNAMES`에는 `example.com`을, 나머지 셋에는 아무 글자나 자리 값으로 넣는다. 서비스가 뜨고 다시 뜨는지까지 볼 수 있고, 상담은 되지 않는다(밖으로 열지 않았으므로 문제없다).
 
 `setup.sh`가 관리자 권한으로 하는 일은 이것뿐이다.
 - `prepare`: `dscl`로 계정과 그룹을 하나씩 만든다(번호는 350 ~ 399 중 빈 것, 셸 `/usr/bin/false`, 집 `/var/empty`, 로그인 화면에 숨김). `/opt/ptype` 아래 폴더를 만들고 주인 · 권한을 정한다. 운영 값 파일이 없을 때만 틀을 복사한다(있으면 건드리지 않는다).
 - `services`: `/Library/LaunchDaemons/local.ptype.{api,web,restart,logs}.plist` 넷을 쓰고 `launchctl bootstrap system`으로 올린다.
 - `stop`: 그 넷을 내리고 plist를 지운다.
+- `tunnel`(Tunnel을 연결할 때, §16): `/opt/ptype/tunnel` 폴더를 만들고 인증 파일 · 설정 파일을 그 안에 둔다(주인 root, 서비스 계정만 읽는다). `tunnel.log`를 만든다. `/Library/LaunchDaemons/local.ptype.tunnel.plist`를 쓰고 `launchctl bootstrap system`으로 올린다. `cloudflared`를 실행해 보는 일(버전 · 설정 문법 확인)과 `/opt/ptype/bin`에 복사하는 일은 **`sudo`로 실행한 계정으로 낮춰서** 한다.
+- `tunnel-stop`: Tunnel 서비스를 내리고 그 plist를 지운다.
 
-관리자 권한으로 **도는** 것은 `local.ptype.restart` 하나이고, 그 내용은 plist 안의 한 줄이다(요청 표시를 읽어 아직 그 표시로 뜨지 않은 서비스에 `launchctl kill SIGTERM`). 저장소나 릴리스 폴더의 파일을 관리자 권한으로 실행하지 않는다.
+관리자 권한으로 **도는** 서비스는 `local.ptype.restart` 하나이고, 그 내용은 plist 안의 한 줄이다(요청 표시를 읽어 아직 그 표시로 뜨지 않은 서비스에 `launchctl kill SIGTERM`). 저장소나 릴리스 폴더의 파일을 관리자 권한으로 실행하지 않는다.
 
 ## 3. 배포 · 되돌리기
 
@@ -117,7 +121,8 @@
 - `/opt/ptype/logs/api.log`: 요청 한 건에 JSON 한 줄(시각 · 경로 · 상태 · 걸린 시간 · 상담사 · 토큰 수). 상담 본문 · 주소 · 헤더 · 기기 id · 키는 없다.
 - `/opt/ptype/logs/web.log`: 웹 서버가 뜰 때의 줄과 오류. 요청은 찍지 않는다.
 - 두 파일 모두 서비스가 뜰 때마다 `시작: 릴리스 …` 줄이 시각과 함께 찍힌다.
-- 날마다 `api.log.YYYYMMDD` · `web.log.YYYYMMDD`로 옮기고 14일 지난 것을 지운다.
+- `/opt/ptype/logs/tunnel.log`(Tunnel을 등록했을 때): `cloudflared`가 찍는 줄 — Cloudflare와 연결이 붙고 끊긴 것 · 오류. 기본 수준(info)으로 돌려 요청마다의 줄은 찍지 않는다(요청 주소는 debug 수준에서만 찍는다고 도움말에 있다). **오류 줄에 무엇이 찍히는지는 3-2에서 실제 로그로 확인한다.**
+- 날마다 `api.log.YYYYMMDD` · `web.log.YYYYMMDD` · `tunnel.log.YYYYMMDD`로 옮기고 14일 지난 것을 지운다.
 - 관리자 그룹(`admin`)이 읽을 수 있다. 예: `tail -f /opt/ptype/logs/api.log`
 
 ### 분석 이벤트 횟수 보기
@@ -158,9 +163,29 @@ deploy/setup.sh stop         # 끝나면 내린다
 
 연습에서는 서비스가 내 계정으로 돌고(서비스 계정 없음), 로그인해 있을 때만 뜬다. 운영과 다른 점은 이 둘뿐이다.
 
+**Tunnel 명령 연습** — `setup.sh tunnel`을 그대로 돌리면 진짜 `cloudflared`가 내 계정의 서비스로 떠서 Cloudflare에 붙으려 한다. 연습에서는 **가짜 실행 파일**로 바꿔 돌린다.
+
+```sh
+# config.local.sh 에 더한다: 운영과 다른 상태 포트
+#   PTYPE_TUNNEL_METRICS_PORT=20391
+# 가짜 실행 파일: `--version` 과 `ingress validate` 에는 0 으로 끝나고, `run` 이면 머무는 짧은 스크립트를 연습 폴더에 둔다
+export PTYPE_CLOUDFLARED=~/ptype-rehearsal/fake-cloudflared
+deploy/setup.sh tunnel ptype example.com ~/ptype-rehearsal/fake-credentials.json
+deploy/status.sh
+deploy/setup.sh tunnel-stop  # 끝나면 내린다
+```
+
+설정 문법만 볼 때는 서비스를 띄울 필요가 없다(네트워크를 쓰지 않는다). 설정은 파일로 넘긴다 — `<( … )`로 넘기면 `cloudflared`가 내용을 제대로 읽지 못한다.
+
+```sh
+deploy/tunnel-config.sh ptype example.com > ~/ptype-rehearsal/config.yml
+cloudflared tunnel --config ~/ptype-rehearsal/config.yml ingress validate
+cloudflared tunnel --config ~/ptype-rehearsal/config.yml ingress rule https://example.com/api/v1/health
+```
+
 ## 8. 내리기 · 지우기
 
-- 서비스만 내리기: `sudo deploy/setup.sh stop` (폴더 · 계정 · 데이터는 남는다. 다시 올리려면 `sudo deploy/setup.sh services`)
+- 서비스만 내리기: `sudo deploy/setup.sh stop` (폴더 · 계정 · 데이터는 남는다. 다시 올리려면 `sudo deploy/setup.sh services`). Tunnel은 따로 내린다: `sudo deploy/setup.sh tunnel-stop`(§16)
 - 모두 지우려면, 서비스를 내린 뒤 사용자가 직접:
   - `/opt/ptype` 폴더 지우기(사용 한도 카운터와 로그도 같이 없어진다)
   - 계정 · 그룹 지우기: `sudo dscl . -delete /Users/_ptype` · `sudo dscl . -delete /Groups/_ptype`
@@ -175,7 +200,8 @@ deploy/setup.sh stop         # 끝나면 내린다
 | `release.sh` · `rollback.sh` · `restart.sh` · `status.sh` | 배포 · 되돌리기 · 다시 띄우기 · 상태 |
 | `events.sh` · `usage.sh` | 분석 이벤트 횟수 · 상담 사용량 보기(읽기만) |
 | `host-check.sh` | 맥미니 설정 점검(읽기만, §13) |
-| `tunnel-config.sh` | Tunnel 설정 파일의 내용을 찍는다(읽기만, §16) |
+| `tunnel-config.sh` | Tunnel 설정 파일의 내용을 찍는다(읽기만, §16). `setup.sh tunnel`도 이 규칙으로 설정을 만든다 |
+| `setup.sh tunnel` · `tunnel-stop` | Tunnel 서비스 등록(`cloudflared` 복사 · 설정 · 인증 파일 · 로그, 폴더 `/opt/ptype/tunnel`) · 내리기(관리자 권한) |
 | `bin/run-api.sh` · `bin/run-web.sh` · `bin/rotate-logs.sh` | 서비스가 실행하는 스크립트(릴리스 폴더의 것이 돈다) |
 | `production.env.example` · `build.env.example` | 운영 값 파일의 틀(이름만) |
 
@@ -190,7 +216,7 @@ deploy/setup.sh stop         # 끝나면 내린다
 | 1 | 밖에서 정말 안 열리나 | 휴대전화를 와이파이에서 떼고(데이터망) 사이트를 연다 | 열리면 집 네트워크 안에서만 생긴 문제다 |
 | 2 | 맥미니가 켜져 있고 인터넷이 되나 | 맥미니에서 아무 사이트나 연다 | 꺼져 있었다면 켠다(서비스는 저절로 뜬다). 인터넷이 끊겼으면 공유기 · 통신사 |
 | 3 | 웹 · API가 떠 있나 | `deploy/status.sh` — 둘 다 200이어야 한다 | 200이 아니면 §4의 표. 방금 배포했다면 `deploy/rollback.sh` |
-| 4 | Tunnel이 붙어 있나 | (3-2에서 채운다. 초안: §16 — `cloudflared`의 `/ready`와 `/Library/Logs/com.cloudflare.cloudflared.err.log`) | 맥미니 안에서는 200인데 밖에서 안 열리면 여기다 |
+| 4 | Tunnel이 붙어 있나 | `deploy/status.sh`의 `서비스 tunnel` · `Tunnel /ready`(200이어야 한다). 아니면 `/opt/ptype/logs/tunnel.log` 끝부분 | 맥미니 안에서는 200인데 밖에서 안 열리면 여기다. 등록이 빠졌거나 죽었으면 §16의 "다시 연다" |
 | 5 | 상담만 안 되나 | `deploy/usage.sh` — 오늘 줄의 "한도에 걸림 / 제공자 실패" | 아래 표 |
 
 밖에서 보이는 화면으로 가늠하기(Cloudflare가 보여 주는 영어 화면이다. 무료 플랜에서는 바꿀 수 없다)
@@ -279,7 +305,7 @@ deploy/setup.sh stop         # 끝나면 내린다
 | `https://<도메인>/api/v1/health` | 상태 200이고 본문에 `"status":"ok"`가 있다(글자 확인) | 검사 · 리포트는 되고 상담만 안 된다 |
 
 - 주기는 5분이면 된다. 한 번 실패로 알리지 말고 **다른 곳에서 다시 확인한 뒤** 알리는 설정을 켠다(집 회선은 가끔 잠깐 끊긴다).
-- 일반 공개 전에 접근 제한(Cloudflare Access)을 걸어 두는 동안에는 감시 서비스도 막힌다. 그때는 제한을 푸는 날 등록하거나, 감시 서비스의 주소를 허용한다(3-2에서 정한다).
+- 일반 공개 전에 접근 제한(Cloudflare Access)을 걸어 두는 동안에는 감시 서비스도 막힌다. 그때는 제한을 푸는 날 등록하거나, `/api/v1/health` 하나만 공개로 빼는 예외를 둔다(§16 "접근 제한을 걸어 둔 동안". 그 경로에는 어떤 확인도 하지 않게 된다 — 이 주소는 상태 한 줄만 답한다).
 - `/api/v1/health`는 모델 제공자까지 부르지 않는다(부를 때마다 한도를 쓴다). 상담이 실제로 되는지는 `deploy/usage.sh`의 제공자 실패로 본다.
 
 후보(2026-12-27에 각 회사의 가격 · 약관 화면을 읽은 것. **가입할 때 다시 확인한다** — 무료 조건은 자주 바뀐다)
@@ -301,45 +327,88 @@ deploy/setup.sh stop         # 끝나면 내린다
 - SSH · 화면 공유를 **밖으로 열지 않는다**(공유기에서 포트를 넘기지 않는다). 같은 집 네트워크 안에서 쓰는 것은 사용자의 선택이다(`deploy/host-check.sh`가 켜져 있으면 알려 준다).
 - 집 밖에서 손봐야 할 일이 잦아지면 그때 사설망(예: Tailscale, WireGuard)을 따로 계획한다. 그 전까지는 "멈추면 감시 알림을 받고, 집에 가서 본다"가 운영 방식이다 — 검사 · 리포트까지 멈추는 시간을 줄이는 길은 3-6(캐시)이다.
 
-## 16. Tunnel 연결 (초안 — 3-2에서 실제로 해 보며 고친다)
+## 16. Tunnel 연결 (3-2)
 
-> **아직 해 보지 않은 순서다.** 2026-12-27에 Cloudflare 문서를 읽고 적었다. 도메인이 Cloudflare에 올라온 뒤(3-2) 한 줄씩 확인하며 고친다.
-> 밖으로 여는 일이므로 **할 때마다 미리 확인받는다.** 계정 로그인과 `sudo`는 사용자가 직접 한다. 인증 파일(`*.json` · `cert.pem`)은 저장소 · 문서 · 채팅에 넣지 않는다.
+> 사이트 주소는 **`mindpersona.app`**(2027-01-02 구입, 네임서버는 Cloudflare). 아래 순서는 2027-01-02에 Cloudflare 문서를 다시 읽고, 이 컴퓨터에서 **연결하지 않고 볼 수 있는 것**까지 확인한 것이다(아래 "확인한 것"). Cloudflare에 실제로 붙이는 단계는 아직 하지 않았다 — 한 줄씩 해 보며 고친다.
+> 밖으로 여는 일이므로 **할 때마다 미리 확인받는다.** 계정 로그인 · 결제 정보 · `sudo`는 사용자가 직접 한다. 인증 파일(`*.json` · `cert.pem`)은 저장소 · 문서 · 채팅에 넣지 않는다.
 
-경로 규칙은 `deploy/tunnel-config.sh`가 찍어 준다(포트는 `deploy/config.sh`에서 읽는다. 아무것도 바꾸지 않는다).
+### 어떻게 도는가
+
+- Tunnel 프로그램(`cloudflared`)도 웹 · API처럼 **서비스 계정으로, 부팅할 때 뜨는 우리 서비스**(`local.ptype.tunnel`)로 돌린다. `cloudflared`가 스스로 깔아 주는 서비스(`sudo cloudflared service install`)는 관리자로 돌고 Homebrew 폴더의 실행 파일을 관리자 권한으로 실행하게 되어 쓰지 않는다.
+- 실행: `/opt/ptype/bin/cloudflared tunnel --config /opt/ptype/tunnel/config.yml --no-autoupdate --metrics 127.0.0.1:20241 run` (복사본을 돌린다. 죽으면 다시 뜬다. 로그는 `/opt/ptype/logs/tunnel.log`)
+- 경로 규칙은 `deploy/tunnel-config.sh` 한 곳에서 나온다(포트는 `deploy/config.sh`). 같은 주소에서 `/api/`로 시작하면 API(4311), 나머지는 웹(4310), 그 밖의 주소는 404다. 웹과 API 사이에 다른 프록시를 두지 않는다(중간 프록시가 답변을 묶는 것을 2-7에서 봤다).
+- `deploy/setup.sh tunnel`은 **주소(DNS)를 건드리지 않는다.** Tunnel이 Cloudflare에 붙어 있어도 주소를 잇기 전에는 밖에서 닿지 않는다.
 
 ```
-deploy/tunnel-config.sh <Tunnel 이름> <사이트 주소 이름>
+/opt/ptype/tunnel/
+ ├ config.yml          경로 규칙 (deploy/tunnel-config.sh 의 출력). 관리자만 고치고 서비스 계정만 읽는다
+ └ credentials.json    이 Tunnel 하나를 돌리는 인증 파일. 관리자만 고치고 서비스 계정만 읽는다
 ```
 
-같은 주소에서 `/api/`로 시작하면 API(4311), 나머지는 웹(4310), 그 밖의 주소는 404다. 웹과 API 사이에 다른 프록시를 두지 않는다(중간 프록시가 답변을 묶는 것을 2-7에서 봤다).
+### 순서
 
-| 순서 | 명령 · 할 일 | 메모 |
+먼저 §2(운영 등록)가 끝나 있어야 한다 — 웹 · API가 이 컴퓨터 안에서 200으로 답하는 상태.
+
+| 순서 | 누가 | 명령 · 할 일 | 메모 |
+|---|---|---|---|
+| 1 | — | `brew install cloudflared` | **해 두었다**(2027-01-02, 2026.12.2). Homebrew로 깔면 저절로 업데이트되지 않는다(아래 "올리기") |
+| 2 | 사용자 | `cloudflared tunnel login` | 브라우저에서 Cloudflare 계정으로 로그인하고 `mindpersona.app`을 고른다. `~/.cloudflared/cert.pem`이 생긴다(Tunnel을 만들고 지우고 주소를 잇는 권한 — 돌리는 데는 필요 없다) |
+| 3 | 사용자 | `cloudflared tunnel create mindpersona` | `~/.cloudflared/<id>.json`이 생긴다(이 Tunnel 하나를 돌리는 권한). 이름은 아무것이나 된다 |
+| 4 | 사용자 | `sudo deploy/setup.sh tunnel mindpersona mindpersona.app ~/.cloudflared/<id>.json` | 설정 문법 확인(`ingress validate`) → 실행 파일 복사 → 인증 파일 · 설정을 `/opt/ptype/tunnel`에 → 서비스 등록. 문법 확인에서 걸리면 아무것도 바꾸지 않는다. 그다음 `deploy/status.sh`에서 `Tunnel /ready`가 200이면 Cloudflare에 붙은 것이다. **아직 밖에서는 닿지 않는다** |
+| 5 | 사용자 | **접근 제한을 먼저 건다** — Cloudflare 화면 → Zero Trust(처음이면 팀 이름을 정하고 무료 플랜을 고른다. **무료여도 결제 정보를 넣어야 한다**) → Access → 새 애플리케이션 → Self-hosted → 공개 주소 `mindpersona.app`(경로는 비운다) → 정책 하나: 허용(Allow), 조건은 이메일 = 본인 이메일 | 정책이 없으면 모두 막힌다(기본이 거절). 로그인 방법은 기본이 Cloudflare 계정 로그인이고, 이메일로 받는 일회용 번호를 더할 수 있다 |
+| 6 | 사용자 (확인받고) | `cloudflared tunnel route dns mindpersona mindpersona.app` | **이 순간부터 밖에서 주소가 Tunnel을 가리킨다**(접근 제한 뒤에서). 반영은 보통 몇 분 |
+| 7 | 사용자 | `www.mindpersona.app` → 대표 주소로 넘기기: DNS에 `www` 기록(프록시 켬 — 값은 쓰이지 않는 자리 값)을 두고, Rules → Redirect Rules에서 요청 주소 `https://www.*` → 대상 `https://${1}`, 301, 쿼리 유지 | Tunnel 설정에는 `www`가 없다(그 밖의 주소는 404) — 넘기는 일은 Cloudflare가 먼저 한다 |
+| 8 | 사용자 | Turnstile 위젯 만들기(주소 `mindpersona.app` — 하위 주소도 같이 받아 준다) · 운영용 Workers AI 토큰 만들기 | 값은 채팅 · 문서에 적지 않는다 |
+| 9 | 사용자 | 운영 값 파일: `TURNSTILE_HOSTNAMES=mindpersona.app` · `TURNSTILE_SECRET_KEY` · `CLOUDFLARE_ACCOUNT_ID` · `CLOUDFLARE_API_TOKEN` · `API_CLIENT_IP_HEADER=cf-connecting-ip` → `deploy/restart.sh`. 빌드 값 파일: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` · `SITE_URL=https://mindpersona.app` → `deploy/release.sh` | §5 · §11. `SITE_INDEXING`은 넣지 않는다(일반 공개를 승인받은 뒤에만) |
+| 10 | 같이 | 확인: 휴대전화 데이터망에서 접근 제한 로그인 → 랜딩 · `/api/v1/health`, 봇 확인 → 상담 한 번, 스트리밍 재기, 방문자 주소가 회선별로 세지는지, 재부팅 뒤 Tunnel까지 저절로 붙는지 | `stage3_plan.md` 3-2의 기준 |
+| 11 | 사용자 | `~/.cloudflared/<id>.json` 원본을 지운다(복사본이 운영 폴더에 있다). `cert.pem`은 Tunnel을 지우거나 주소를 다시 이을 때만 필요하다 — 안전한 곳에 두거나 지운다(필요하면 2번을 다시 하면 된다) | 집 폴더에 남겨 두면 이 계정으로 도는 프로그램이 읽을 수 있다 |
+
+### 닫기 · 올리기 · 상태
+
+| 하려는 일 | 명령 | 메모 |
 |---|---|---|
-| 1 | `brew install cloudflared` | Homebrew로 깔면 저절로 업데이트되지 않는다. 올릴 때는 `brew upgrade cloudflared` 뒤 서비스를 다시 띄운다 |
-| 2 | `cloudflared tunnel login` | 브라우저에서 Cloudflare 계정으로 로그인하고 도메인을 고른다. `~/.cloudflared/cert.pem`이 생긴다(Tunnel을 만들고 지우는 권한 — 돌리는 데는 필요 없다) |
-| 3 | `cloudflared tunnel create <Tunnel 이름>` | `~/.cloudflared/<id>.json`이 생긴다(이 Tunnel 하나를 돌리는 권한) |
-| 4 | `deploy/tunnel-config.sh <Tunnel 이름> <도메인>`의 출력을 `/etc/cloudflared/config.yml`로, 인증 파일을 `/etc/cloudflared/<Tunnel 이름>.json`으로(주인 root, 권한 600) | `sudo` |
-| 5 | `cloudflared tunnel ingress validate`, `cloudflared tunnel ingress rule https://<도메인>/api/v1/health` · `…/types/INFP` | 문법과 "어느 규칙에 걸리나"를 본다. 앞의 것은 API 규칙, 뒤의 것은 웹 규칙이어야 한다. 설정 파일 위치를 어떻게 알려 주는지는 문서에 없어 그때 확인한다 |
-| 6 | **접근 제한을 먼저 건다**(Cloudflare Access, 본인 이메일만) | 주소를 잇기 전에. 방법은 3-2에서 정한다(아래 "정할 것") |
-| 7 | `cloudflared tunnel route dns <Tunnel 이름> <도메인>` | **이 순간부터 밖에서 주소가 Tunnel을 가리킨다** — 확인받고 한다 |
-| 8 | `sudo cloudflared service install` | 부팅할 때 뜨는 서비스(`com.cloudflare.cloudflared`)로 등록된다. `/etc/cloudflared`의 설정을 읽는다. 로그는 `/Library/Logs/com.cloudflare.cloudflared.{out,err}.log` |
-| 9 | 운영 값 파일에 `API_CLIENT_IP_HEADER=cf-connecting-ip` · `TURNSTILE_HOSTNAMES=<도메인>` · 실제 키 → `deploy/restart.sh`. 빌드 값 파일에 사이트 키 · `SITE_URL` → `deploy/release.sh` | §5 · §11 |
-| 10 | 확인: 휴대전화 데이터망에서 랜딩 · `/api/v1/health`, 스트리밍 재기, 재부팅 뒤 Tunnel까지 저절로 붙는지 | `stage3_plan.md` 3-2의 기준 |
+| 밖에서 오는 길을 닫는다 | `sudo deploy/setup.sh tunnel-stop` | Tunnel 서비스만 내린다(설정 · 인증 파일 · 로그는 남는다). 밖에서는 Cloudflare 오류 1033이 보인다. 웹 · API는 이 컴퓨터 안에서 그대로 돈다 |
+| 다시 연다 | `sudo deploy/setup.sh tunnel mindpersona mindpersona.app` | 인증 파일 경로는 두 번째부터 생략한다(있는 것을 쓴다) |
+| `cloudflared` 올리기 | `brew upgrade cloudflared` → 위의 "다시 연다" 명령 | 복사본을 돌리므로 다시 실행해야 새 판이 돈다. 몇 초 끊긴다 |
+| 붙어 있나 | `deploy/status.sh`의 `Tunnel /ready`(200) · `deploy/host-check.sh` | 로그: `/opt/ptype/logs/tunnel.log` |
 
-문서에서 확인한 것(2026-12-27)
+- `sudo deploy/setup.sh stop`(웹 · API 내리기)은 Tunnel을 건드리지 않는다. 그때 밖에서는 502가 보인다.
+- 주소 기록(DNS)은 `tunnel-stop`으로 지워지지 않는다. 지우려면 Cloudflare 화면의 DNS에서.
+
+### 접근 제한을 걸어 둔 동안 알아 둘 것
+
+- 로그인은 24시간 유지된다(기본). 끝난 뒤 열어 둔 화면에서 상담을 보내면 그 요청이 막혀 "연결이 잘 안 돼요"로 보인다 — 새로 고쳐 다시 로그인한다. 일반 공개 뒤에는 없는 일이다.
+- 감시 서비스(§14)와 밖에서 부르는 점검도 막힌다. `/api/v1/health` 하나만 공개로 빼는 기능(공개 경로 예외)이 있다 — 감시를 등록할 때 쓴다.
+- 접근 제한을 거친 스트리밍이 조각으로 오는지는 Cloudflare 문서에 문장이 없다 → 10번에서 잰다. 묶여서 오면 접근 제한 대신 "검색 제외 + 알려 주지 않은 주소"로 바꾼다(`stage3_plan.md` P5).
+- 접근 제한은 Cloudflare에서 막는 것이다. 이 컴퓨터의 웹 · API는 `127.0.0.1`에서만 들으므로 Tunnel을 거치지 않고 닿는 길은 없다.
+
+### 확인한 것
+
+이 컴퓨터에서, 연결하지 않고 (2027-01-02)
+
+- `deploy/tunnel-config.sh mindpersona mindpersona.app`의 출력을 `cloudflared 2026.12.2`가 받아들인다(`cloudflared tunnel --config <파일> ingress validate` → OK).
+- 어느 규칙에 걸리나(`cloudflared tunnel --config <파일> ingress rule <주소>`): `/api/v1/health` → API 규칙, `/types/INFP` · `/apiary` · `/x/api/` → 웹 규칙, `www.` 주소와 남의 주소 → 404 규칙.
+- 설정의 `tunnel:`에 이름을 적어도 인증 파일 안의 id로 뜬다(지어낸 인증 파일로 12초 띄워 시작 줄에 그 id가 찍히는 것을 봤다. 로그인 인증서 `cert.pem` 없이 — 11번의 근거다. 이때 Cloudflare로 연결을 시도했고, 지어낸 값이라 붙지 않는다).
+- 서비스 등록 · 다시 실행 · 설정 오류일 때 그대로 두기 · 내리기 · 로그 옮기기 · 상태 보기는 저장소 밖 연습 폴더에서 **가짜 실행 파일로** 돌려 봤다(§7 "Tunnel 명령 연습"). 진짜 `cloudflared`가 서비스 계정으로 떠서 Cloudflare에 붙는 것은 4번에서 처음 본다.
+
+문서에서 (2026-12-27 · 2027-01-02)
 
 - 설정 파일의 `path`는 정규식이고 앞뒤를 묶지 않는다(`/api`라고만 쓰면 `/x/api`도 맞는다 → `^/api/`로 쓴다). 경로는 잘라 내지 않고 그대로 넘긴다. 위에서부터 처음 맞는 규칙을 쓰고, 끝에 모두 받는 규칙이 꼭 있어야 한다.
-- **스트리밍**: Tunnel은 응답을 기본으로 모았다가 보내고, 원본이 `Content-Type: text/event-stream`으로 답하면 오는 대로 흘려보낸다고 적혀 있다. 우리 상담 답변이 그 형식이다. 그래도 3-2에서 2-7의 잣대로 잰다.
+- 설정 파일을 정해 준 자리에서 읽히는 명령은 `cloudflared tunnel --config <경로> run`이다(`--config` · `--no-autoupdate` · `--metrics`는 `tunnel`과 `run` 사이).
+- **스트리밍**: Tunnel은 응답을 기본으로 모았다가 보내고, 원본이 `Content-Type: text/event-stream`으로 답하면 오는 대로 흘려보낸다고 적혀 있다(2026-12-27에 읽은 쪽. 2027-01-02에 읽은 네 쪽에는 이 문장이 없었다). 우리 상담 답변이 그 형식이다. 그래도 2-7의 잣대로 잰다.
 - 임시 Tunnel(Quick Tunnel)은 SSE를 지원하지 않는다 — 시험용으로 쓰지 않는다.
 - 연결 방식은 `auto`가 기본이다(QUIC, 안 되면 HTTP/2). 밖으로 나가는 포트는 7844(TCP · UDP) — 공유기에서 **들어오는** 포트를 열 일은 없다.
-- `cloudflared`는 이 컴퓨터 안의 주소(기본 `127.0.0.1:20241` ~ `20245` 중 하나)에 상태 주소를 연다. `/ready`가 200이면 Cloudflare에 붙어 있는 것이다 → 3-2에서 `deploy/host-check.sh` · §10의 4번에 더한다.
+- 상태 주소의 `/ready`가 200이면 Cloudflare에 붙어 있는 것이다. 우리는 포트를 20241로 정해 준다(`deploy/config.sh`).
+- 스스로 업데이트하는 기능은 패키지 관리자로 깐 것에는 없다. 그래도 `--no-autoupdate`를 적어 둔다.
 - `cloudflared` 2027-01-25 이후 판부터 경로를 견주기 전에 주소를 다듬는 것이 기본이 된다. Access 확인이 걸린 규칙이 없는 설정은 영향이 없다고 적혀 있다.
+- 접근 제한(Access): 무료 플랜도 시작할 때 결제 정보를 넣는다(청구되지 않는다고 적혀 있다). 애플리케이션은 기본이 거절이고, 허용 정책의 조건으로 이메일을 쓸 수 있다. 로그인은 보호하는 주소의 쿠키(`CF_Authorization`)로 유지되고 기본 24시간이다. 경로 하나를 공개로 빼는 예외는 그 경로에 **어떤 확인도 하지 않는다**(더 넓은 규칙으로 넘어가지 않는다). 스트리밍에 관한 문장은 없다.
+- 봇 확인(Turnstile): 위젯에 주소를 넣으면 그 하위 주소도 같이 받아 준다. 확인 응답에 `hostname`이 있다(우리 API가 `TURNSTILE_HOSTNAMES`와 견준다).
+- `.app` 주소는 브라우저가 HTTPS로만 연다(주소 끝 `.app` 전체가 브라우저에 미리 들어 있는 HTTPS 전용 목록에 있다 — 등록 기관 Google Registry의 안내, 2027-01-02 확인). Cloudflare 화면의 HSTS는 HTTPS가 되는 것을 본 뒤에 맞춘다(끄면 그 기간 동안 사이트가 안 열린다는 경고가 있다).
 
-3-2에서 정할 것
+### 정할 것 (사용자)
 
-| 무엇 | 왜 |
-|---|---|
-| 설정 파일 방식(P4)을 그대로 갈지 | Cloudflare 문서가 지금은 설정 파일 방식을 "개발 · 시험 · 옛 구성용"이라고 적고, 대시보드에서 규칙을 두는 방식을 앞에 둔다. 설정 파일 방식은 규칙이 저장소의 글로 남는다는 장점이 그대로다. 대시보드 방식이면 위 4 · 5번이 "화면에서 같은 규칙 둘을 넣는다"로 바뀐다 |
-| Tunnel을 어느 계정으로 돌릴지 | 8번의 설치 명령은 **관리자(root)로 도는** 서비스를 만든다. 웹 · API처럼 서비스 계정으로 돌리려면 `deploy/setup.sh`에 Tunnel 서비스를 하나 더 두는 방법이 있다(인증 파일을 그 계정만 읽게) |
-| 접근 제한 방법 | Access 무료는 50명까지지만 **무료여도 결제 정보를 넣어야 한다**고 문서에 있다(결제는 사용자가 직접). 감시 서비스가 볼 `/api/v1/health`만 공개 경로로 빼는 기능이 있다. Access를 거친 스트리밍에 관한 문장은 찾지 못해 재 봐야 한다. 안 되면 검색 제외 + 알려 주지 않은 주소로 대신한다(P5) |
+| 무엇 | 지금 준비해 둔 것 | 다른 길 |
+|---|---|---|
+| Tunnel 규칙을 어디에 두나(P4) | **설정 파일**(저장소의 `deploy/tunnel-config.sh`가 만든다 — 규칙이 검토할 수 있는 글로 남는다) | Cloudflare 화면에서 규칙을 두는 방식. 2026-12-27에 읽은 쪽은 설정 파일 방식을 "개발 · 시험 · 옛 구성용"이라고 적었다(2027-01-02에 읽은 쪽에는 그런 문장도, 없앤다는 예고도 없다). 화면 방식으로 바꾸면 3 · 4번이 "화면에서 Tunnel과 규칙 둘을 만들고, 받은 토큰으로 서비스를 돌린다"로 바뀐다(`setup.sh tunnel`을 고쳐야 한다) |
+| Tunnel을 어느 계정으로 돌리나 | **서비스 계정**(`local.ptype.tunnel`) | `sudo cloudflared service install`(관리자로 돈다. 이 문서의 상태 · 내리기 명령이 맞지 않게 된다) |
+| 접근 제한 방법(P5) | Cloudflare Access(결제 정보 입력 필요) | 검색 제외 + 알려 주지 않은 주소. 스트리밍이 Access를 거쳐 묶여서 오면 이쪽으로 |

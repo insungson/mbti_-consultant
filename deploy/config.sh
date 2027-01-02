@@ -29,5 +29,11 @@ fi
 : "${PTYPE_RUN_DIR:=$PTYPE_ROOT/run}"         # 서비스의 HOME · 임시 파일 · 뜬 릴리스 표시
 : "${PTYPE_CONTROL_DIR:=$PTYPE_ROOT/control}" # 배포하는 사람이 쓰는 곳 (다시 띄우기 요청 · 잠금)
 
+# Tunnel(cloudflared). 설정 · 인증 파일은 이 폴더에 둔다(deploy/README.md §16)
+: "${PTYPE_TUNNEL_DIR:=$PTYPE_ROOT/tunnel}"
+: "${PTYPE_TUNNEL_CONFIG_FILE:=$PTYPE_TUNNEL_DIR/config.yml}"
+: "${PTYPE_TUNNEL_CREDENTIALS_FILE:=$PTYPE_TUNNEL_DIR/credentials.json}"
+: "${PTYPE_TUNNEL_METRICS_PORT:=20241}"  # Tunnel 상태 주소(/ready). 127.0.0.1 에서만 듣는다
+
 PTYPE_LABEL_PREFIX=local.ptype
 PTYPE_SERVICES="api web"                 # 서비스 이름 = $PTYPE_LABEL_PREFIX.<이름>

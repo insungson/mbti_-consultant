@@ -70,6 +70,16 @@ else
   else
     warn "웹 또는 API 가 답하지 않는다 (deploy/status.sh)"
   fi
+  if service_loaded tunnel; then
+    ready=$(tunnel_ready_code)
+    if [ "$ready" = 200 ]; then
+      ok "Tunnel 이 Cloudflare 에 붙어 있다 (/ready 200)"
+    else
+      warn "Tunnel 이 Cloudflare 에 붙어 있지 않다 (/ready $ready). deploy/status.sh, $PTYPE_LOG_DIR/tunnel.log"
+    fi
+  else
+    note "Tunnel 은 등록되지 않았다 (밖에서는 닿지 않는다. sudo deploy/setup.sh tunnel — deploy/README.md §16)"
+  fi
 fi
 
 say "밖에서 닿는 길"

@@ -24,3 +24,11 @@ done
 code() { curl -s -m 5 -o /dev/null -w '%{http_code}' "$1" 2> /dev/null; }
 say "웹 /               $(code "http://127.0.0.1:$PTYPE_WEB_PORT/")"
 say "API /api/v1/health $(code "http://127.0.0.1:$PTYPE_API_PORT/api/v1/health")"
+if service_loaded tunnel; then
+  state=$(launchctl print "$PTYPE_DOMAIN/$PTYPE_LABEL_PREFIX.tunnel" | awk -F' = ' '/^\t(state|pid|last exit code) =/ { gsub(/^\t/, "", $1); printf "%s=%s ", $1, $2 }')
+  say "서비스 tunnel: $state"
+  say "Tunnel /ready      $(tunnel_ready_code)"
+else
+  say "서비스 tunnel: 등록되지 않음"
+  say "Tunnel /ready      등록되지 않음"
+fi

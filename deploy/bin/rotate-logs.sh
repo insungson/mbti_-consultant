@@ -10,11 +10,11 @@ RELEASE_DIR=$(cd "$HERE/../.." && pwd -P)
 . "$RELEASE_DIR/deploy/config.sh"
 
 day=$(date +%Y%m%d)
-for name in $PTYPE_SERVICES; do
+for name in $PTYPE_SERVICES tunnel; do
   file="$PTYPE_LOG_DIR/$name.log"
   [ -s "$file" ] || continue
   cat "$file" >> "$file.$day"
   : > "$file"
 done
 # 정해 둔 모양의 파일만, 로그 폴더 바로 아래에서만 지운다
-find "$PTYPE_LOG_DIR" -maxdepth 1 -type f \( -name 'api.log.*' -o -name 'web.log.*' \) -mtime "+$PTYPE_LOG_DAYS" -delete
+find "$PTYPE_LOG_DIR" -maxdepth 1 -type f \( -name 'api.log.*' -o -name 'web.log.*' -o -name 'tunnel.log.*' \) -mtime "+$PTYPE_LOG_DAYS" -delete
